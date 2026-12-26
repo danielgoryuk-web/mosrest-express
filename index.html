@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="ru" data-loc="trattoria">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f1e5">
+<title>MosRest Express — Горячая выдача</title>
+<style>
+:root{
+  --bg:#f6f0e4;--bg-grad:radial-gradient(900px 540px at 88% -8%,#f3d7ad 0,transparent 62%),radial-gradient(760px 520px at 6% 96%,#ecd2b0 0,transparent 60%);
+  --surface:#fffdf8;--surface-2:#f2e8d6;--ink:#1d1712;--muted:#6e6256;--line:#dfd3be;
+  --brand:#d64927;--brand-dark:#a73216;--ok:#256f4d;--ok-soft:#dff2e8;--gold:#dca026;
+  --danger:#c9352b;--shadow:0 12px 30px #2b1d1014;--shadow-sm:0 4px 10px #2b1d1010;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--ink);background:var(--bg);
+}
+:root[data-loc="veranda"]{
+  --bg:#f2f7f1;--bg-grad:radial-gradient(920px 540px at 88% -8%,#cdebd1 0,transparent 62%),radial-gradient(760px 520px at 8% 96%,#fae7bd 0,transparent 60%);
+  --surface:#ffffff;--surface-2:#e5f0e4;--ink:#16281e;--muted:#536b5d;--line:#c9dec9;
+  --brand:#d95d26;--brand-dark:#a84114;--ok:#22784e;--ok-soft:#dbf3e5;
+}
+:root[data-loc="bistro"]{
+  --bg:#141219;--bg-grad:radial-gradient(920px 540px at 84% -10%,#4a2a3f 0,transparent 60%),radial-gradient(760px 520px at 10% 96%,#2b2042 0,transparent 60%);
+  --surface:#1e1b26;--surface-2:#282433;--ink:#f5efe6;--muted:#a89fb5;--line:#3b354b;
+  --brand:#f06d3d;--brand-dark:#c24b22;--ok:#3ec186;--ok-soft:#1e3a31;--shadow:0 16px 38px #00000055;
+}
+:root[data-loc="sushi"]{
+  --bg:#f8f4ef;--bg-grad:radial-gradient(920px 540px at 88% -8%,#f5cdd5 0,transparent 62%),radial-gradient(760px 520px at 8% 96%,#e5eedb 0,transparent 60%);
+  --surface:#ffffff;--surface-2:#f2e9e6;--ink:#1d181a;--muted:#6e5e62;--line:#e2cfd1;
+  --brand:#c92e3b;--brand-dark:#941b25;--ok:#2a7d4c;--ok-soft:#dcf2e5;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;position:relative;background:var(--bg);background-image:var(--bg-grad);color:var(--ink);transition:background .3s,color .3s}
+/* Лёгкий ненавязчивый ресторанный узор на фоне страницы */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.045;background-size:180px 180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='%2359402b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 44h36M28 44a14 14 0 0 1 28 0M42 26v4M39 26h6'/%3E%3Ccircle cx='132' cy='46' r='13'/%3E%3Cpath d='M126 42l12 8M138 42l-12 8'/%3E%3Cpath d='M122 134c0-10 8-16 18-16s18 6 18 16H122zM136 118v-5'/%3E%3Cpath d='M36 124c6-8 16-8 22 0-6 8-16 8-22 0zM47 124v12'/%3E%3Ccircle cx='90' cy='90' r='2.5' fill='%2359402b'/%3E%3C/svg%3E")}
+:root[data-loc="bistro"] body::before{opacity:.07;filter:invert(1)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border-radius:14px;transition:transform .14s,box-shadow .16s,background .16s,border-color .16s}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):active{transform:scale(.98)}
+button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+[hidden]{display:none!important}
+.shell{max-width:1120px;margin:0 auto;padding:14px 20px 18px;min-height:100svh;display:flex;flex-direction:column;gap:16px}
+/* Плавающая панель навигации в стиле современного фудтех-приложения */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:22px;background:color-mix(in srgb,var(--surface),transparent 8%);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand-mark{width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,var(--brand),var(--brand-dark));color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px color-mix(in srgb,var(--brand),transparent 58%)}
+.brand-name{display:flex;align-items:center;gap:7px;font-weight:900;font-size:19px;letter-spacing:-.03em}
+.brand-pill{padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--brand),transparent 88%);color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.02em}
+.nav-tabs{display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.nav-tab{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.nav-tab:hover{color:var(--ink)}
+.nav-tab.active{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px #00000014}
+.nav-badge{padding:1px 6px;border-radius:999px;background:var(--brand);color:#fff;font-size:10.5px;font-weight:800}
+.top-right{display:flex;align-items:center;gap:8px}
+.wallet-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.wallet-chip.bonus{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok),transparent 70%);color:var(--ok)}
+.circle-btn{width:38px;height:38px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);font-size:15px}
+.circle-btn:hover{background:var(--surface-2)}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+/* Светлая ресторанная карточка приветствия */
+.splash{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:color-mix(in srgb,var(--ink),transparent 42%);backdrop-filter:blur(10px)}
+.splash-card{max-width:540px;width:min(94vw,540px);border-radius:30px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 32px 80px #00000040;overflow:hidden;text-align:center}
+.splash-banner{padding:26px 24px 20px;background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:#fff;position:relative}
+.splash-emblem{width:62px;height:62px;margin:0 auto 12px;border-radius:20px;background:#ffffff24;border:1px solid #ffffff44;display:grid;place-items:center}
+.splash-banner h1{margin:0;font-size:clamp(28px,5vw,38px);font-weight:900;letter-spacing:-.03em}
+.splash-banner small{display:block;margin-top:6px;opacity:.9;font-size:13px;font-weight:600}
+.splash-body{padding:22px 24px 26px}
+.splash-body p{margin:0 auto 16px;color:var(--muted);font-size:14.5px;line-height:1.55;max-width:44ch}
+.splash-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:20px}
+.splash-tags span{padding:7px 13px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+.btn-primary{background:linear-gradient(180deg,var(--brand),var(--brand-dark));color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:800;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px color-mix(in srgb,var(--brand),transparent 62%)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:11px 18px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn-secondary:hover:not(:disabled){background:var(--surface-2);border-color:var(--muted)}
+/* Главный экран: панорамная сцена ресторана + лента ресторанов + док режимов */
+.home-stack{display:flex;flex-direction:column;gap:16px}
+.hero-banner{position:relative;min-height:295px;border-radius:28px;border:1px solid var(--line);background:var(--surface-2);overflow:hidden;box-shadow:var(--shadow);display:flex;align-items:center;padding:22px}
+.hero-banner canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero-glass{position:relative;z-index:2;max-width:430px;padding:22px 24px;border-radius:22px;background:color-mix(in srgb,var(--surface),transparent 12%);backdrop-filter:blur(14px);border:1px solid color-mix(in srgb,var(--surface),#ffffff 45%);box-shadow:0 16px 36px #0000001c}
+.hero-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.chip-pill.accent{background:color-mix(in srgb,var(--brand),transparent 86%);color:var(--brand);border-color:transparent}
+.hero-glass h1{margin:0 0 8px;font-size:clamp(26px,3.6vw,38px);line-height:1.06;letter-spacing:-.03em;font-weight:900}
+.hero-glass p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+/* Горизонтальная лента 4 ресторанов с мини-иконками блюд */
+.section-label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+.loc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.loc-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px;border-radius:20px;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow-sm)}
+.loc-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.loc-btn[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--surface),var(--brand) 5%);box-shadow:0 10px 24px color-mix(in srgb,var(--brand),transparent 82%),inset 0 0 0 1px var(--brand)}
+.loc-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line)}
+.loc-icon svg{width:34px;height:34px}
+.loc-check{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:var(--surface-2);color:transparent;border:1.5px solid var(--line)}
+.loc-btn[aria-pressed="true"] .loc-check{background:var(--brand);border-color:var(--brand);color:#fff}
+.loc-btn b{display:block;font-size:14.5px;line-height:1.2}
+.loc-btn small{display:block;font-size:11.5px;font-weight:600;color:var(--muted)}
+/* Нижний док: сегментный переключатель режимов + мини-шкала лояльности */
+.setup-dock{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;align-items:stretch}
+.dock-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;justify-content:center}
+.mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;border-radius:15px;background:var(--surface-2);border:1px solid var(--line)}
+.mode-card{position:relative;cursor:pointer}
+.mode-card input{position:absolute;opacity:0;pointer-events:none}
+.mode-card span{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:9px 8px;border-radius:11px;font-size:13px;font-weight:800;color:var(--muted);transition:all .16s}
+.mode-card small{font-size:10.5px;font-weight:600;opacity:.85}
+.mode-card input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 4px 12px #00000018}
+.mode-card input:checked+span small{color:var(--brand)}
+.loyalty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.loyalty-row strong{font-size:14px}
+.loyalty-row span{font-size:12px;font-weight:700;color:var(--brand)}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.bar div{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--brand));transition:width .18s linear}
+/* Компактная игровая HUD-панель в одну строку */
+.game-hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);margin-bottom:12px}
+.hud-loc{display:flex;align-items:center;gap:10px}
+.hud-loc h2{margin:0;font-size:17px;font-weight:900;letter-spacing:-.02em}
+.hud-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hud-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.hud-pill small{font-size:11px;font-weight:700;color:var(--muted)}
+.hud-pill.timer{background:color-mix(in srgb,var(--brand),transparent 88%);border-color:color-mix(in srgb,var(--brand),transparent 65%);color:var(--brand)}
+.stars{display:inline-flex;gap:2px;font-size:15px;color:var(--gold);line-height:1}
+.star.lost{opacity:.22;filter:grayscale(1)}
+.phase-row{display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:10px;padding:0 4px}
+.phase-row .bar{flex:1}
+.event-banner{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:16px;background:linear-gradient(90deg,#fce6b7,#f8d68c);border:1.5px solid #d49422;color:#3d2704;font-size:13.5px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.event-banner span{flex:1}
+/* Двухколоночная рабочая станция кухни: слева стойка и меню, справа очередь чеков POS */
+.kitchen-desk{display:grid;grid-template-columns:1.58fr 1fr;gap:14px;align-items:start}
+.pass-col{display:flex;flex-direction:column;gap:10px}
+.kds-rail{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:10px}
+.kds-rail-bar{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--muted);padding:0 2px}
+.kds-rail-bar small{font-size:11px;font-weight:600;opacity:.85}
+.kds-strip{display:flex;flex-direction:column;gap:10px}
+.ticket{position:relative;background:var(--surface-2);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:11px 12px;text-align:left;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-sm)}
+.ticket.selected{background:var(--surface);border-color:var(--brand);box-shadow:0 8px 22px color-mix(in srgb,var(--brand),transparent 80%)}
+.ticket.vip{background:linear-gradient(180deg,#fff9e6,#fff1c4);color:#291d05;border-color:#d89c24}
+.ticket-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px}
+.ticket.vip .ticket-top{color:#7a5308;border-color:#e6c473}
+.ticket-badge{padding:3px 9px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:11.5px;border:1px solid var(--line)}
+.ticket.vip .ticket-badge{background:#e4a829;color:#fff;border-color:transparent}
+.ticket-items{display:flex;flex-wrap:wrap;gap:6px}
+.t-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:999px;background:var(--surface);font-size:12px;font-weight:700;color:var(--ink);border:1px solid var(--line)}
+.ticket.vip .t-chip{background:#ffffffcc;color:#291d05;border-color:#e6c473}
+.t-chip svg{width:19px;height:19px;flex:none}
+.t-chip.matched{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.t-bar{height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink),transparent 88%);overflow:hidden}
+.t-bar div{height:100%;border-radius:999px;background:#258055;transition:width .08s linear}
+.t-bar div.warn{background:#e09a1e}
+.t-bar div.crit{background:#c9352b}
+.stage-wrap{position:relative;border-radius:22px;border:1px solid var(--line);background:#221c17;overflow:hidden;box-shadow:var(--shadow)}
+.stage-wrap canvas{width:100%;height:clamp(220px,33vh,300px);display:block}
+.stage-note{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;background:#161310d8;backdrop-filter:blur(6px);color:#fffdf8;padding:6px 14px;border-radius:999px;border:1px solid #ffffff28;pointer-events:none}
+/* Сетка 3x2 крупных аппетитных карточек меню */
+.controls-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.ing-btn{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:10px 10px 9px;display:flex;align-items:center;gap:10px;text-align:left;min-height:66px;position:relative;box-shadow:var(--shadow-sm)}
+.ing-btn::before{content:"";width:4px;height:28px;border-radius:999px;background:var(--item-accent,var(--brand));flex:none}
+.ing-btn:hover:not(:disabled){border-color:var(--brand);transform:translateY(-2px);box-shadow:var(--shadow)}
+.ing-btn.guide-hl{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold),transparent 62%);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gold),transparent 78%)}}
+.ing-svg{width:40px;height:40px;flex:none;display:grid;place-items:center}
+.ing-svg svg{width:38px;height:38px;filter:drop-shadow(0 3px 4px #00000022)}
+.ing-btn b{font-size:13.5px;font-weight:800;line-height:1.15;flex:1}
+.ing-btn kbd{font:800 10px var(--mono);color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:2px 6px;border-radius:7px}
+.action-bar{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}
+.serve-btn{background:linear-gradient(180deg,#2c8f60,#1e6b46);border:0;border-radius:999px;color:#fff;padding:14px 20px;font-weight:800;font-size:15px;box-shadow:0 8px 20px #1e6b4644;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.serve-btn.ready{background:linear-gradient(180deg,#30ad70,#1f8554);box-shadow:0 0 0 4px color-mix(in srgb,#2fa36a,transparent 65%),0 10px 24px #1f855455}
+.feedback{min-height:22px;font-size:13px;color:var(--muted);padding:0 4px}
+.feedback.ok{color:var(--ok);font-weight:700}
+.feedback.err{color:var(--danger);font-weight:700}
+.tut-box{background:var(--surface);border:2px solid var(--gold);border-radius:18px;padding:12px 16px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.tut-box h3{margin:4px 0 3px;font-size:16.5px}
+.tut-box p{margin:0;font-size:13.5px;color:var(--muted)}
+.result-box,.shop-box{max-width:860px;margin:0 auto;width:100%}
+.result-banner{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px 24px;border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:14px}
+.grade-card{width:104px;height:104px;border-radius:50%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,color-mix(in srgb,var(--brand),transparent 85%),var(--surface-2));border:3px solid var(--brand);box-shadow:0 10px 24px color-mix(in srgb,var(--brand),transparent 78%)}
+.grade-card span{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+.grade-card b{display:block;font-size:48px;line-height:1;color:var(--brand);font-weight:900}
+.result-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.r-pill{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-align:center;box-shadow:var(--shadow-sm)}
+.r-pill span{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.r-pill strong{display:block;font-size:22px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums}
+.cards-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow-sm)}
+.card h4{margin:0 0 5px;font-size:15.5px;font-weight:800}
+.card p{margin:0 0 11px;font-size:13px;color:var(--muted);line-height:1.45}
+.promo-code{display:inline-block;font:800 13px var(--mono);padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1.5px dashed var(--brand);color:var(--brand);margin-top:4px}
+.promo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.btn-sm{padding:7px 13px;font-size:12.5px;border-radius:999px}
+.res-unlocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.unlock-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok),transparent 60%);color:var(--ok);font-size:12.5px;font-weight:800}
+.unlock-pill.rare{background:color-mix(in srgb,var(--gold),transparent 82%);border-color:color-mix(in srgb,var(--gold),transparent 45%);color:var(--ink)}
+.prize-card{background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--brand),var(--surface) 92%));border:1.5px solid color-mix(in srgb,var(--brand),transparent 65%);border-radius:22px;padding:16px 18px;box-shadow:var(--shadow-sm);margin-bottom:14px}
+.prize-card.unlocked{border-color:var(--ok);background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--ok),var(--surface) 92%))}
+.prize-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cta-toast{margin-top:10px;padding:9px 13px;border-radius:14px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok),transparent 65%);color:var(--ok);font-size:12.5px;font-weight:700}
+footer{padding:8px 0 4px;text-align:center;font-size:11.5px;color:var(--muted)}
+dialog{width:min(540px,calc(100% - 24px));max-height:calc(100svh - 24px);overflow:auto;padding:24px;border-radius:26px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 28px 80px #00000055}
+dialog::backdrop{background:#00000078;backdrop-filter:blur(5px)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:17px}
+.dlg-close{background:var(--surface-2);border:0;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+@media(max-width:860px){
+  .topbar{flex-wrap:wrap}.nav-tabs{order:3;width:100%;justify-content:center}
+  .hero-banner{min-height:360px;align-items:flex-end;padding:14px}.hero-glass{max-width:100%;width:100%;padding:16px}
+  .loc-grid{grid-template-columns:repeat(2,1fr)}.setup-dock{grid-template-columns:1fr}
+  .kitchen-desk{grid-template-columns:1fr}.kds-rail{order:-1}.kds-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .controls-grid{grid-template-columns:repeat(2,1fr)}.result-pills{grid-template-columns:repeat(2,1fr)}
+  .cards-2{grid-template-columns:1fr}.ing-btn kbd{display:none}
+}
+</style>
+</head>
+<body>
+<div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="Заставка MosRest Express">
+  <div class="splash-card">
+    <div class="splash-banner">
+      <div class="splash-emblem" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 16h16"/><path d="M5 16a7 7 0 0 1 14 0"/><path d="M12 6v3"/><path d="M10 6h4"/><path d="M3 19h18"/>
+        </svg>
+      </div>
+      <h1>MosRest Express</h1>
+      <small>Мини-игра программы лояльности ресторанов</small>
+    </div>
+    <div class="splash-body">
+      <p>Выбирай ресторан, собирай горячие заказы гостей за 60 секунд, улучшай кухню и открывай бонусные промокоды.</p>
+      <div class="splash-tags" aria-hidden="true">
+        <span>🍕 Пиццерия</span><span>🍤 Веранда</span><span>🥩 Ночной бар</span><span>🍣 Суши-бар</span>
+      </div>
+      <div class="btn-row" style="justify-content:center">
+        <button id="splash-enter" class="btn-primary" type="button">Играть сейчас ▶</button>
+        <button id="splash-tut" class="btn-secondary" type="button">Обучение (4 шага)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="shell" id="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#" id="brand-home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 16h16"/><path d="M5 16a7 7 0 0 1 14 0"/><path d="M12 6v3"/><path d="M10 6h4"/><path d="M3 19h18"/>
+        </svg>
+      </span>
+      <span class="brand-name">MosRest <span class="brand-pill">Express</span></span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Разделы приложения">
+      <button id="nav-home" class="nav-tab active" type="button">Главная</button>
+      <button id="btn-shop" class="nav-tab" type="button">Моя кухня</button>
+      <button id="btn-rewards" class="nav-tab" type="button">Награды <span id="rewards-badge" class="nav-badge">0/4</span></button>
+    </nav>
+
+    <div class="top-right">
+      <span class="wallet-chip bonus" title="Бонусы лояльности">★ <strong id="top-coins">0</strong></span>
+      <span class="wallet-chip" title="Личный рекорд">🏆 <strong id="top-record">0</strong></span>
+      <button id="btn-sound" class="circle-btn" type="button" title="Звук"><span id="sound-lbl">🔊</span></button>
+      <button id="btn-settings" class="circle-btn" type="button" title="Настройки">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="scr-home" class="home-stack">
+      <div class="hero-banner">
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <div class="hero-glass">
+          <div class="hero-badges">
+            <span id="art-theme" class="chip-pill accent">ИТАЛЬЯНСКАЯ КУХНЯ</span>
+            <span id="home-kicker" class="chip-pill">Кухня ур. 1</span>
+          </div>
+          <h1 id="hero-loc-name">Пиццерия «Неаполь»</h1>
+          <p>Принимай чеки гостей, собирай блюда на стойке выдачи за 60 секунд и копи очки на промокоды.</p>
+          <div class="btn-row">
+            <button id="btn-start" class="btn-primary" type="button">Начать смену ▶</button>
+            <button id="btn-tut" class="btn-secondary" type="button">Обучение</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Выбор ресторана и меню</div>
+        <div id="loc-grid" class="loc-grid"></div>
+      </div>
+
+      <div class="setup-dock">
+        <div class="dock-card">
+          <div class="section-label">Режим смены (<span id="spec-stars">5 звёзд</span>)</div>
+          <div class="mode-grid">
+            <label class="mode-card"><input type="radio" name="mode" value="lunch" checked><span>Ланч<small>Плавный темп</small></span></label>
+            <label class="mode-card"><input type="radio" name="mode" value="rush"><span>Час пик<small>События • ×1.2</small></span></label>
+            <label class="mode-card"><input type="radio" name="mode" value="chef"><span>Шеф-мастер<small>3 ★ • ×1.5 очк.</small></span></label>
+          </div>
+        </div>
+        <div class="dock-card">
+          <div class="loyalty-row">
+            <strong id="loyalty-title">Следующий промокод</strong>
+            <span id="loyalty-pct">0 / 500</span>
+          </div>
+          <div class="bar"><div id="loyalty-bar"></div></div>
+          <small id="loyalty-sub" style="margin-top:8px;font-size:12px;color:var(--muted)">Сыграй смену, чтобы открыть скидку 10% в витрине наград.</small>
+        </div>
+      </div>
+    </section>
+    <section id="scr-game" hidden>
+      <div class="game-hud">
+        <div class="hud-loc">
+          <span id="hud-mode-lbl" class="chip-pill accent">ЛАНЧ</span>
+          <h2 id="hud-loc-title">Пиццерия «Неаполь»</h2>
+        </div>
+        <div id="hud-stats" class="hud-pills">
+          <span class="hud-pill timer">⏱ <strong id="hud-time">01:00</strong></span>
+          <span class="hud-pill"><small>Очки</small> <strong id="hud-score">0</strong></span>
+          <span class="hud-pill"><small>Комбо</small> <strong id="hud-combo">×1.0</strong></span>
+          <span class="hud-pill"><span id="hud-stars" class="stars"></span></span>
+        </div>
+        <button id="btn-pause" class="btn-secondary" style="padding:8px 14px;font-size:13px" type="button">⏸ Пауза</button>
+      </div>
+
+      <div id="phase-row" class="phase-row">
+        <span id="phase-lbl">Этап 1 • Разогрев</span>
+        <div class="bar"><div id="phase-bar"></div></div>
+        <span id="pace-lbl">Темп 1/3</span>
+      </div>
+
+      <div id="tut-box" class="tut-box" hidden>
+        <span class="chip-pill accent" id="tut-step-lbl">Обучение • Шаг 1 / 4</span>
+        <h3 id="tut-title">Собери первый заказ</h3>
+        <p id="tut-desc"></p>
+      </div>
+
+      <div id="event-banner" class="event-banner" hidden>
+        <strong id="event-title"></strong>
+        <span id="event-desc"></span>
+        <b id="event-sec"></b>
+      </div>
+
+      <div class="kitchen-desk">
+        <div class="pass-col">
+          <div class="stage-wrap">
+            <canvas id="game-canvas" aria-label="Интерактивная стойка выдачи MosRest"></canvas>
+            <span class="stage-note" id="stage-note">Поднос пуст • Выбери блюда ниже</span>
+          </div>
+          <div id="controls-grid" class="controls-grid"></div>
+          <div class="action-bar">
+            <button id="btn-serve" class="serve-btn" type="button">🔔 Выдать заказ (Пробел)</button>
+            <button id="btn-clear" class="btn-secondary" type="button">Сброс (⌫)</button>
+          </div>
+          <div id="feedback" class="feedback" role="status" aria-live="polite">Собирай блюда по активному чеку справа и жми «Выдать заказ».</div>
+        </div>
+
+        <aside class="kds-rail" aria-label="Очередь заказов гостей">
+          <div class="kds-rail-bar"><span>🧾 Активные заказы</span><small>Tab — переключить</small></div>
+          <div id="kds-strip" class="kds-strip"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="scr-results" class="result-box" hidden>
+      <div class="result-banner">
+        <div>
+          <span class="chip-pill accent">Итоги смены</span>
+          <h1 id="res-title" style="margin:8px 0 6px;font-size:clamp(28px,4.5vw,42px);font-weight:900">Смена завершена!</h1>
+          <p id="res-sub" style="margin:0;color:var(--muted);font-size:14.5px"></p>
+        </div>
+        <div class="grade-card"><span>ОЦЕНКА</span><b id="res-grade">A</b></div>
+      </div>
+      <div class="cards-2">
+        <div class="card">
+          <h4>Итоговый счёт</h4>
+          <strong id="res-score" style="font-size:34px;font-weight:900">0</strong>
+          <div id="res-newrec" style="color:var(--ok);font-weight:800;font-size:13px;margin-top:4px" hidden>★ Новый личный рекорд!</div>
+        </div>
+        <div class="card">
+          <h4>Начислено бонусов лояльности</h4>
+          <strong id="res-coins" style="font-size:30px;font-weight:900;color:var(--ok)">+0</strong>
+          <p id="res-promo-hint" style="margin:4px 0 0">Трать бонусы на прокачку кухни или открывай промокоды.</p>
+        </div>
+      </div>
+      <div class="result-pills">
+        <div class="r-pill"><span>Выдано</span><strong id="res-served">0</strong></div>
+        <div class="r-pill"><span>Точность</span><strong id="res-acc">0%</strong></div>
+        <div class="r-pill"><span>Ошибки</span><strong id="res-err">0</strong></div>
+        <div class="r-pill"><span>Макс. комбо</span><strong id="res-combo">0</strong></div>
+      </div>
+      <div id="res-unlocks-card" class="card" style="margin-bottom:14px" hidden>
+        <h4 id="res-unlocks-title">Новые достижения и награды за смену</h4>
+        <div id="res-unlocks-list" class="res-unlocks"></div>
+      </div>
+      <div id="res-prize-card" class="prize-card">
+        <div class="prize-head">
+          <span id="res-prize-badge" class="chip-pill accent">Приз лояльности</span>
+          <span id="res-prize-progress" style="font-size:12px;font-weight:800;color:var(--brand)">0 / 500</span>
+        </div>
+        <h4 id="res-prize-title" style="margin:2px 0 6px;font-size:16px;font-weight:900">Скидка 10% на пасту и пиццу</h4>
+        <div id="res-prize-bar-wrap" class="bar" style="margin-bottom:8px"><div id="res-prize-bar"></div></div>
+        <p id="res-prize-desc" style="margin:0;font-size:13px;color:var(--muted)"></p>
+        <div id="res-prize-actions" class="promo-actions" hidden>
+          <span id="res-prize-code" class="promo-code"></span>
+          <button id="res-copy-promo" class="btn-secondary btn-sm" type="button">📋 Скопировать код</button>
+          <button id="res-apply-cta" class="btn-primary btn-sm" type="button">Применить к заказу ↗</button>
+        </div>
+        <div id="res-cta-toast" class="cta-toast" hidden></div>
+      </div>
+      <div class="btn-row">
+        <button id="res-again" class="btn-primary" type="button">Ещё смену ▶</button>
+        <button id="res-shop" class="btn-secondary" type="button">Моя кухня</button>
+        <button id="res-rewards" class="btn-secondary" type="button">Витрина наград</button>
+        <button id="res-home" class="btn-secondary" type="button">На главную</button>
+      </div>
+    </section>
+
+    <section id="scr-shop" class="shop-box" hidden>
+      <div class="game-hud" style="margin-bottom:14px">
+        <div class="hud-loc">
+          <span class="chip-pill accent">Оборудование</span>
+          <h2 id="shop-level-title">Моя кухня • Уровень 1</h2>
+        </div>
+        <button id="shop-back" class="btn-secondary" style="padding:8px 16px;font-size:13px" type="button">← На главную</button>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div><span style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase">Доступно бонусов</span><strong id="shop-coins" style="display:block;font-size:28px;font-weight:900;color:var(--ok)">0</strong></div>
+        <div id="shop-career" style="font-size:13px;color:var(--muted)"></div>
+      </div>
+      <div id="shop-grid" class="cards-2"></div>
+      <h3 style="margin:18px 0 8px">Достижения смены (<span id="ach-count">0/6</span>)</h3>
+      <div id="ach-grid" class="cards-2"></div>
+    </section>
+  </main>
+
+  <footer>MosRest Express • Учебный геймификационный прототип программы лояльности · Бонусы и промокоды не имеют денежной ценности</footer>
+</div>
+
+<dialog id="dlg-pause">
+  <div class="dlg-head"><strong>Смена на паузе</strong><button class="dlg-close" id="pause-x" type="button">×</button></div>
+  <p style="color:var(--muted);font-size:14px">Таймер и заказы остановлены. Продолжай, когда будешь готов.</p>
+  <div class="btn-row" style="flex-direction:column">
+    <button id="pause-resume" class="btn-primary" type="button">Продолжить ▶</button>
+    <button id="pause-restart" class="btn-secondary" type="button">Начать заново</button>
+    <button id="pause-quit" class="btn-secondary" type="button">Выйти в меню</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-rewards">
+  <div class="dlg-head"><strong>Витрина наград и коллекция блюд</strong><button class="dlg-close" id="rew-x" type="button">×</button></div>
+  <p style="color:var(--muted);font-size:13.5px;margin-top:0">Копи очки за смены, чтобы разблокировать демонстрационные промокоды и собрать 4 редких фирменных рецепта.</p>
+  <h4 style="margin:12px 0 6px">Уровни лояльности и промокоды</h4>
+  <div id="rewards-toast" class="cta-toast" style="margin:0 0 10px" hidden></div>
+  <div id="promo-list" style="display:grid;gap:8px;margin-bottom:14px"></div>
+  <h4 style="margin:12px 0 6px">Книга редких блюд (<span id="col-count">0/4</span>)</h4>
+  <div id="col-list" style="display:grid;gap:8px"></div>
+</dialog>
+
+<dialog id="dlg-settings">
+  <div class="dlg-head"><strong>Настройки</strong><button class="dlg-close" id="set-x" type="button">×</button></div>
+  <label class="set-row"><span><b>Звуки кухни</b><br><small style="color:var(--muted)">Сборка блюд, латунный звонок, ошибки</small></span><input id="set-sfx" type="checkbox"></label>
+  <label class="set-row"><span><b>Фоновая музыка</b><br><small style="color:var(--muted)">Процедурная мелодия выбранной локации</small></span><input id="set-bgm" type="checkbox"></label>
+  <label class="set-row"><span><b>Экономичная графика (30 FPS)</b><br><small style="color:var(--muted)">Меньше расход батареи на смартфоне</small></span><input id="set-eco" type="checkbox"></label>
+  <div class="btn-row" style="margin-top:16px;justify-content:space-between">
+    <button id="set-reset" class="btn-secondary" type="button" style="color:var(--danger)">Сбросить прогресс</button>
+    <button id="set-ok" class="btn-primary" type="button">Готово ✓</button>
+  </div>
+</dialog>
+<script>
+(() => {
+'use strict';
+
+const STORAGE_KEY = 'mosrest_express_v2';
+
+/* 24 авторских векторных SVG-блюда (по 6 уникальных на каждую локацию) */
+const SVG_DISHES = {
+  // 01. Пиццерия «Неаполь» (Итальянская кухня)
+  pasta: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="29" rx="20" ry="12" fill="#f9f4ea" stroke="#c8b69c" stroke-width="2"/><ellipse cx="24" cy="27" rx="15" ry="8.5" fill="#f0c154"/><path d="M12 27c3-5 21-5 24 0M14 30c4-4 16-4 20 0M15 24c4-4 14-4 18 0" fill="none" stroke="#c98520" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="24" cy="24" rx="7.5" ry="4.5" fill="#c93920"/><circle cx="21" cy="23" r="2.2" fill="#992412"/><circle cx="27" cy="24" r="2" fill="#992412"/><ellipse cx="22" cy="19" rx="3.8" ry="2" transform="rotate(-25 22 19)" fill="#2f8544"/><ellipse cx="27" cy="19" rx="3.4" ry="1.8" transform="rotate(28 27 19)" fill="#3ea155"/></svg>',
+  pizza: '<svg viewBox="0 0 48 48"><path d="M7 14c9-5 25-5 34 0L24 43z" fill="#f5cc58" stroke="#c98a35" stroke-width="2" stroke-linejoin="round"/><path d="M6 14c9-6 27-6 36 0l-2 4c-8-5-24-5-32 0z" fill="#d48c40" stroke="#9e601e" stroke-width="1.6"/><circle cx="20" cy="22" r="3.4" fill="#c7321c"/><circle cx="29" cy="22" r="3.2" fill="#c7321c"/><circle cx="24" cy="31" r="3.3" fill="#c7321c"/><circle cx="25" cy="17" r="2.1" fill="#fffdf5"/><ellipse cx="23" cy="25" rx="3.5" ry="1.8" transform="rotate(-20 23 25)" fill="#2e8042"/></svg>',
+  salad: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="19" fill="#fbf9f4" stroke="#cfc6b8" stroke-width="2"/><circle cx="16" cy="23" r="6.2" fill="#e03a26" stroke="#b32414" stroke-width="1.2"/><circle cx="22" cy="22" r="5.8" fill="#ffffff" stroke="#d9d4ca" stroke-width="1.4"/><circle cx="28" cy="24" r="6.2" fill="#e03a26" stroke="#b32414" stroke-width="1.2"/><circle cx="32" cy="28" r="5.6" fill="#ffffff" stroke="#d9d4ca" stroke-width="1.4"/><circle cx="21" cy="31" r="5.8" fill="#e03a26" stroke="#b32414" stroke-width="1.2"/><ellipse cx="18" cy="16" rx="4.2" ry="2.2" transform="rotate(-30 18 16)" fill="#2e8544"/><ellipse cx="32" cy="18" rx="4" ry="2" transform="rotate(35 32 18)" fill="#3ca156"/><ellipse cx="16" cy="33" rx="4" ry="2" transform="rotate(20 16 33)" fill="#2e8544"/></svg>',
+  dessert: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="36" rx="19" ry="7" fill="#faf5eb" stroke="#cbbba3" stroke-width="1.6"/><rect x="10" y="19" width="28" height="16" rx="3" fill="#fff6e3" stroke="#bfa784" stroke-width="1.5"/><rect x="10" y="25" width="28" height="4" fill="#6b3d24"/><rect x="10" y="31" width="28" height="4" fill="#824d2e"/><rect x="10" y="16" width="28" height="4.5" rx="2" fill="#592e18"/><circle cx="15" cy="17.5" r="1" fill="#8f5738"/><circle cx="22" cy="18" r="1" fill="#8f5738"/><circle cx="30" cy="17.5" r="1" fill="#8f5738"/><circle cx="24" cy="13.5" r="3.4" fill="#fffaf0" stroke="#e0d0b8"/><circle cx="24" cy="12" r="1.4" fill="#592e18"/></svg>',
+  coffee: '<svg viewBox="0 0 48 48"><ellipse cx="22" cy="35" rx="18" ry="6.5" fill="#ede4d3" stroke="#bfb097" stroke-width="1.6"/><path d="M33 20h5a4.5 4.5 0 0 1 0 9h-5" fill="none" stroke="#fffdf8" stroke-width="3.4"/><path d="M11 18h22v12a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="#fffdf8" stroke="#cbbba3" stroke-width="1.8"/><ellipse cx="22" cy="18" rx="11" ry="4.5" fill="#633a22" stroke="#cbbba3" stroke-width="1.4"/><ellipse cx="22" cy="18" rx="5.5" ry="2" fill="#c79563"/><path d="M18 11c0-3 2-3 2-6M25 10c0-3 2-3 2-6" fill="none" stroke="#b09c82" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  sauce: '<svg viewBox="0 0 48 48"><ellipse cx="22" cy="32" rx="15" ry="9" fill="#faf5eb" stroke="#b8a892" stroke-width="1.8"/><ellipse cx="22" cy="29" rx="12" ry="6.5" fill="#d9321c"/><path d="M15 28c3-2 9-2 13 0" fill="none" stroke="#ff9978" stroke-width="2" stroke-linecap="round"/><path d="M24 23c7-1 14-6 16-14-3 1-7 4-11 7-4 3-6 5-5 7z" fill="#e62217" stroke="#991009" stroke-width="1.4"/><path d="M39 9c1.5-2 3-2 4-1" fill="none" stroke="#2d8040" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  // 02. Летняя веранда (Средиземноморье)
+  bruschetta: '<svg viewBox="0 0 48 48"><path d="M6 28c0-9 8-14 18-14s18 5 18 14c0 7-7 11-18 11S6 35 6 28z" fill="#c48135" stroke="#875218" stroke-width="2"/><ellipse cx="24" cy="27" rx="14.5" ry="9" fill="#f5dca8"/><rect x="13" y="22" width="6" height="6" rx="1.5" transform="rotate(-12 16 25)" fill="#e03622"/><rect x="21" y="20" width="6.5" height="6.5" rx="1.5" transform="rotate(14 24 23)" fill="#c92916"/><rect x="29" y="23" width="6" height="6" rx="1.5" transform="rotate(-8 32 26)" fill="#e03622"/><rect x="18" y="28" width="5.5" height="5" rx="1.2" fill="#fffdf6"/><ellipse cx="27" cy="30" rx="4.5" ry="2.2" transform="rotate(-20 27 30)" fill="#2f8544"/></svg>',
+  grill: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="19" fill="#f7faf5" stroke="#c0d1c0" stroke-width="1.8"/><path d="M13 24c0-9 10-13 17-9 5 3 6 10 1 14-3 2-7 2-9-1 4 0 6-3 4-6-2-3-7-2-8 2z" fill="#f06a35" stroke="#b53d12" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 15l2 5M25 14l-1 5M30 18l-4 3" stroke="#ffd2b0" stroke-width="1.8" stroke-linecap="round"/><path d="M13 24l-5 4 3 3 4-4z" fill="#d9481c"/><circle cx="33" cy="33" r="6" fill="#f7d948" stroke="#cca818" stroke-width="1.4"/><path d="M33 27v12M27 33h12" stroke="#fff7c2" stroke-width="1.2"/></svg>',
+  greek: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="19" fill="#eaf3f7" stroke="#9eb8c7" stroke-width="2"/><circle cx="16" cy="21" r="5.5" fill="#4fa845" stroke="#2d7527" stroke-width="1.4"/><circle cx="32" cy="29" r="5.5" fill="#4fa845" stroke="#2d7527" stroke-width="1.4"/><circle cx="17" cy="31" r="4.8" fill="#e03c28"/><circle cx="32" cy="19" r="4.5" fill="#e03c28"/><rect x="19" y="19" width="10" height="10" rx="1.8" fill="#ffffff" stroke="#cfd8de" stroke-width="1.5"/><circle cx="23" cy="23" r="0.9" fill="#4f803c"/><circle cx="26" cy="25" r="0.9" fill="#4f803c"/><ellipse cx="26" cy="33" rx="3.4" ry="2.4" fill="#2a2433"/><ellipse cx="22" cy="14" rx="3.2" ry="2.2" fill="#2a2433"/></svg>',
+  gelato: '<svg viewBox="0 0 48 48"><polygon points="15,24 33,24 24,44" fill="#d99a4e" stroke="#9e6724" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 28l9 4M20 34l6 3M28 27l-7 5" stroke="#b57a33" stroke-width="1.3"/><circle cx="19" cy="21" r="7" fill="#9cd47d" stroke="#6aa34d" stroke-width="1.2"/><circle cx="29" cy="21" r="7" fill="#f288a4" stroke="#c75c79" stroke-width="1.2"/><circle cx="24" cy="14" r="6.8" fill="#fce49c" stroke="#d4b357" stroke-width="1.2"/></svg>',
+  lemonade: '<svg viewBox="0 0 48 48"><path d="M14 14h20l-2.5 27h-15z" fill="#e3f7f4" stroke="#78aba3" stroke-width="2"/><path d="M15.4 20h17.2l-1.8 19.5H17.2z" fill="#fae04b"/><circle cx="22" cy="27" r="5" fill="#fff7a8" stroke="#d9b218" stroke-width="1.4"/><path d="M22 22v10M17 27h10" stroke="#e8c229" stroke-width="1.1"/><rect x="25" y="30" width="5" height="5" rx="1" fill="#ffffffaa"/><ellipse cx="18" cy="19" rx="3.8" ry="2" transform="rotate(-20 18 19)" fill="#319147"/><path d="M30 6l-4 17" stroke="#d94926" stroke-width="2.8" stroke-linecap="round"/></svg>',
+  berry: '<svg viewBox="0 0 48 48"><path d="M16 20c0-4 3-6 7-6s7 2 7 6c0 7-4 14-7 16-3-2-7-9-7-16z" fill="#e02b3c" stroke="#9e1422" stroke-width="1.6"/><circle cx="21" cy="22" r="0.9" fill="#ffe484"/><circle cx="25" cy="24" r="0.9" fill="#ffe484"/><circle cx="22" cy="28" r="0.9" fill="#ffe484"/><path d="M18 14l5 3 5-3-3-3-2 2-2-2z" fill="#2e8544"/><circle cx="34" cy="30" r="6" fill="#3a4f96" stroke="#223269" stroke-width="1.5"/><circle cx="34" cy="28" r="1.4" fill="#6b82cc"/><circle cx="13" cy="31" r="5.5" fill="#3a4f96" stroke="#223269" stroke-width="1.5"/><circle cx="26" cy="36" r="5" fill="#2e4080" stroke="#1b2957" stroke-width="1.4"/></svg>',
+  // 03. Ночной бистро-бар (Гриль и бар)
+  steak: '<svg viewBox="0 0 48 48"><path d="M8 25c0-9 9-14 20-12 9 2 12 8 10 15-2 7-13 10-21 7-6-2-9-6-9-10z" fill="#8f3622" stroke="#4f1b0f" stroke-width="2"/><path d="M14 24c0-5 6-8 14-7 6 1 7 5 6 9-1 4-8 6-14 4-4-1-6-3-6-6z" fill="#c44e35"/><path d="M16 18l11 11M22 16l10 10M15 24l9 9M27 17l-10 10M31 21l-9 9" stroke="#4f1b0f" stroke-width="1.6" stroke-linecap="round"/><rect x="21" y="21" width="6" height="6" rx="1.5" fill="#ffe999" stroke="#d6b340"/><ellipse cx="26" cy="21" rx="3.5" ry="1.6" transform="rotate(-30 26 21)" fill="#3b9952"/></svg>',
+  burger: '<svg viewBox="0 0 48 48"><path d="M9 23c0-9 6-13 15-13s15 4 15 13z" fill="#e09a42" stroke="#99611e" stroke-width="1.8"/><rect x="8" y="23" width="32" height="4.2" rx="2" fill="#4fa848"/><rect x="9" y="27" width="30" height="6" rx="2.5" fill="#632e1a"/><path d="M9 27l7.5 4.5L24 27l7.5 4.5L39 27" fill="#f5be2e"/><rect x="9" y="33" width="30" height="6.5" rx="3" fill="#d68f38" stroke="#99611e" stroke-width="1.6"/><circle cx="18" cy="15" r="1.3" fill="#fff5d6"/><circle cx="24" cy="13.5" r="1.3" fill="#fff5d6"/><circle cx="30" cy="16" r="1.3" fill="#fff5d6"/></svg>',
+  cheese: '<svg viewBox="0 0 48 48"><path d="M7 33L26 11l15 10v13H7z" fill="#f7cb45" stroke="#bd8c19" stroke-width="2" stroke-linejoin="round"/><path d="M7 33h34v-8H7z" fill="#e6b329" stroke="#bd8c19" stroke-width="1.6"/><circle cx="17" cy="29" r="3" fill="#b88412"/><circle cx="29" cy="30" r="2.3" fill="#b88412"/><circle cx="25" cy="21" r="2.4" fill="#c7921a"/><circle cx="35" cy="28" r="2" fill="#b88412"/></svg>',
+  fondant: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="36" rx="19" ry="7" fill="#faf5eb" stroke="#c9baa4" stroke-width="1.6"/><path d="M14 16h20l3 18H11z" fill="#4d2618" stroke="#2b130a" stroke-width="1.8" stroke-linejoin="round"/><path d="M22 25c0 4 10 5 14 9 2 2-3 4-9 4-6 0-9-2-7-5 2-2 2-5 2-8z" fill="#7d361c"/><ellipse cx="24" cy="16" rx="10" ry="3.2" fill="#663522"/><circle cx="24" cy="14" r="3.6" fill="#d92b48"/><ellipse cx="29" cy="13" rx="3.2" ry="1.6" transform="rotate(-25 29 13)" fill="#3b9952"/></svg>',
+  mocktail: '<svg viewBox="0 0 48 48"><path d="M10 12h28L24 27z" fill="#f26b38" stroke="#c8d2e0" stroke-width="2" stroke-linejoin="round"/><path d="M14 16h20l-10 9z" fill="#ff9d5c" opacity=".6"/><line x1="24" y1="27" x2="24" y2="39" stroke="#c8d2e0" stroke-width="2.5"/><line x1="16" y1="39" x2="32" y2="39" stroke="#c8d2e0" stroke-width="2.6" stroke-linecap="round"/><circle cx="34" cy="12" r="5" fill="#f7b729" stroke="#d97714" stroke-width="1.5"/></svg>',
+  olives: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="28" rx="19" ry="13" fill="#f7f2e8" stroke="#c4b59d" stroke-width="2"/><ellipse cx="17" cy="25" rx="6" ry="4.4" transform="rotate(-20 17 25)" fill="#7da63a" stroke="#537320" stroke-width="1.4"/><circle cx="14.5" cy="26" r="1.8" fill="#d93220"/><ellipse cx="30" cy="25" rx="6" ry="4.4" transform="rotate(22 30 25)" fill="#2d2638" stroke="#15111c" stroke-width="1.4"/><ellipse cx="28" cy="23.5" rx="1.8" ry="0.9" fill="#ffffff66"/><ellipse cx="23" cy="33" rx="6" ry="4.4" fill="#8cb842" stroke="#537320" stroke-width="1.4"/><circle cx="20" cy="33" r="1.7" fill="#d93220"/><line x1="28" y1="12" x2="18" y2="27" stroke="#b88446" stroke-width="2" stroke-linecap="round"/></svg>',
+  // 04. Суши-бар «Сакура» (Японская кухня)
+  rolls: '<svg viewBox="0 0 48 48"><path d="M8 22v10c0 4 5 7 11 7s11-3 11-7V22z" fill="#23282e" stroke="#121518" stroke-width="1.6"/><ellipse cx="19" cy="22" rx="11" ry="6.5" fill="#faf7f0" stroke="#23282e" stroke-width="2"/><ellipse cx="19" cy="22" rx="5.2" ry="3" fill="#f0653a"/><ellipse cx="21" cy="23" rx="2.5" ry="1.4" fill="#63b54c"/><path d="M21 26v10c0 4 5 7 11 7s11-3 11-7V26z" fill="#23282e" stroke="#121518" stroke-width="1.6"/><ellipse cx="32" cy="26" rx="11" ry="6.5" fill="#faf7f0" stroke="#23282e" stroke-width="2"/><ellipse cx="32" cy="26" rx="5.2" ry="3" fill="#f0653a"/><ellipse cx="34" cy="27" rx="2.5" ry="1.4" fill="#63b54c"/></svg>',
+  onigiri: '<svg viewBox="0 0 48 48"><path d="M24 8c4 0 15 16 17 25 1 5-3 8-9 8H16c-6 0-10-3-9-8 2-9 13-25 17-25z" fill="#fcfaf2" stroke="#cfc6b6" stroke-width="2" stroke-linejoin="round"/><path d="M16 28h16v13H16z" fill="#1f252b" stroke="#111417" stroke-width="1.5" stroke-linejoin="round"/><circle cx="24" cy="18" r="3.4" fill="#f06b42"/><circle cx="19" cy="23" r="1.1" fill="#2c2926"/><circle cx="29" cy="23" r="1.1" fill="#2c2926"/><circle cx="24" cy="24.5" r="1.1" fill="#2c2926"/><circle cx="21" cy="14" r="1" fill="#2c2926"/><circle cx="27" cy="15" r="1" fill="#2c2926"/></svg>',
+  ramen: '<svg viewBox="0 0 48 48"><path d="M6 22h36c0 12-7 19-18 19S6 34 6 22z" fill="#2b2226" stroke="#140f12" stroke-width="1.8"/><ellipse cx="24" cy="22" rx="18" ry="8.5" fill="#e8a435" stroke="#c92e3b" stroke-width="2.2"/><path d="M11 23c3-3 7 3 10 0s7 3 10 0 5 2 6 0" fill="none" stroke="#fce290" stroke-width="2.2" stroke-linecap="round"/><path d="M13 26c3-2 6 2 9 0s6 2 9 0" fill="none" stroke="#fce290" stroke-width="2" stroke-linecap="round"/><rect x="30" y="11" width="8" height="10" rx="1" transform="rotate(14 34 16)" fill="#202b24" stroke="#101712" stroke-width="1.2"/><ellipse cx="16" cy="19" rx="5.2" ry="4" fill="#fffdf7" stroke="#d4cbb8" stroke-width="1.2"/><circle cx="16" cy="19" r="2.5" fill="#f29b1d"/><circle cx="26" cy="20" r="4.2" fill="#ffffff" stroke="#e0cfd2" stroke-width="1.2"/><path d="M26 20m-2 0a2 2 0 1 1 3 1.5" fill="none" stroke="#eb6788" stroke-width="1.4" stroke-linecap="round"/><circle cx="22" cy="25" r="1.4" fill="#3a9946"/><circle cx="29" cy="25" r="1.4" fill="#3a9946"/><line x1="28" y1="8" x2="44" y2="14" stroke="#a66e38" stroke-width="2" stroke-linecap="round"/><line x1="27" y1="12" x2="43" y2="17" stroke="#8a5728" stroke-width="2" stroke-linecap="round"/></svg>',
+  mochi: '<svg viewBox="0 0 48 48"><path d="M6 34c8-9 28-11 36-2-6 8-26 10-36 2z" fill="#3c8f4a" stroke="#22612d" stroke-width="1.6"/><path d="M10 34c9-2 19-3 28-2" fill="none" stroke="#5cb86b" stroke-width="1.3"/><ellipse cx="18" cy="26" rx="10" ry="8" fill="#f59ab4" stroke="#cc6483" stroke-width="1.6"/><ellipse cx="15" cy="23" rx="3.2" ry="1.6" transform="rotate(-18 15 23)" fill="#ffdbe6"/><ellipse cx="31" cy="27" rx="10" ry="8" fill="#9cd47d" stroke="#689e4b" stroke-width="1.6"/><ellipse cx="28" cy="24" rx="3.2" ry="1.6" transform="rotate(-18 28 24)" fill="#dcf5cc"/></svg>',
+  matcha: '<svg viewBox="0 0 48 48"><ellipse cx="24" cy="39" rx="13" ry="4" fill="#b8a894"/><path d="M10 19h28v10c0 7-6 11-14 11s-14-4-14-11z" fill="#d9cbb8" stroke="#8c7862" stroke-width="1.8"/><ellipse cx="24" cy="19" rx="14" ry="5.5" fill="#5fb548" stroke="#8c7862" stroke-width="1.8"/><ellipse cx="24" cy="19" rx="8.5" ry="2.8" fill="#9ee082"/><path d="M19 12c0-3 2-3 2-6M27 11c0-3 2-3 2-6" fill="none" stroke="#99b090" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  gyoza: '<svg viewBox="0 0 48 48"><path d="M7 27c2-9 10-13 18-10 4 2 7 6 8 10-5 4-19 5-26 0z" fill="#f2cf88" stroke="#b57d2b" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 26c4 2 14 2 20 0" fill="none" stroke="#a65a1a" stroke-width="3" stroke-linecap="round"/><path d="M13 18l2 3M18 16l1 3.5M23 17l-1 3.5" stroke="#c9933c" stroke-width="1.4" stroke-linecap="round"/><path d="M16 34c2-8 10-12 18-9 4 2 7 6 8 10-5 4-19 4-26-1z" fill="#f5d593" stroke="#b57d2b" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 33c4 2 14 2 20 0" fill="none" stroke="#a65a1a" stroke-width="3" stroke-linecap="round"/><path d="M22 25l2 3M27 24l1 3.5M32 25l-1 3.5" stroke="#c9933c" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="38" cy="15" rx="6" ry="3.8" fill="#2b1a14" stroke="#c92e3b" stroke-width="1.6"/></svg>',
+};
+
+const MENUS = {
+  trattoria: [
+    { id: 'pasta',   name: 'Паста',     key: '1', accent: '#e3a83c', hot: true },
+    { id: 'pizza',   name: 'Пицца',     key: '2', accent: '#d94826', hot: true },
+    { id: 'salad',   name: 'Капрезе',   key: '3', accent: '#4f9c46' },
+    { id: 'dessert', name: 'Тирамису',  key: '4', accent: '#d94c62' },
+    { id: 'coffee',  name: 'Эспрессо',  key: '5', accent: '#6d432a', hot: true },
+    { id: 'sauce',   name: 'Чили-соус', key: '6', accent: '#cc351f' },
+  ],
+  veranda: [
+    { id: 'bruschetta', name: 'Брускетта', key: '1', accent: '#df5a2b' },
+    { id: 'grill',      name: 'Креветки',  key: '2', accent: '#eb6b38', hot: true },
+    { id: 'greek',      name: 'Греческий', key: '3', accent: '#4c9942' },
+    { id: 'gelato',     name: 'Джелато',   key: '4', accent: '#e37a94' },
+    { id: 'lemonade',   name: 'Лимонад',   key: '5', accent: '#e0b51f' },
+    { id: 'berry',      name: 'Ягоды',     key: '6', accent: '#c92e46' },
+  ],
+  bistro: [
+    { id: 'steak',    name: 'Стейк',    key: '1', accent: '#a8422a', hot: true },
+    { id: 'burger',   name: 'Бургер',   key: '2', accent: '#db9642', hot: true },
+    { id: 'cheese',   name: 'Сыры',     key: '3', accent: '#d9a426' },
+    { id: 'fondant',  name: 'Фондан',   key: '4', accent: '#7d3b22', hot: true },
+    { id: 'mocktail', name: 'Коктейль', key: '5', accent: '#f06b3a' },
+    { id: 'olives',   name: 'Оливки',   key: '6', accent: '#789c3b' },
+  ],
+  sushi: [
+    { id: 'rolls',  name: 'Роллы',  key: '1', accent: '#f0653a' },
+    { id: 'onigiri', name: 'Онигири', key: '2', accent: '#2b323b' },
+    { id: 'ramen',  name: 'Рамен',  key: '3', accent: '#d98b26', hot: true },
+    { id: 'mochi',  name: 'Моти',   key: '4', accent: '#eb7aa0' },
+    { id: 'matcha', name: 'Матча',  key: '5', accent: '#4f9c46', hot: true },
+    { id: 'gyoza',  name: 'Гёдза',  key: '6', accent: '#c98a38', hot: true },
+  ],
+};
+const ALL_ITEMS = Object.values(MENUS).flat();
+const ITEM_MAP = Object.fromEntries(ALL_ITEMS.map(x => [x.id, x]));
+function getLocItems() { return MENUS[save.loc] || MENUS.trattoria; }
+
+const LOCATIONS = [
+  { id: 'trattoria', num: '01', name: 'Пиццерия «Неаполь»', tag: 'ИТАЛЬЯНСКАЯ КУХНЯ', badge: '#d64927',
+    rare: { id: 'rare_truffle', name: 'Итальянский сет', desc: 'Редкий сет: Паста + Чили-соус + Эспрессо (350 очк.)', recipe: ['pasta', 'sauce', 'coffee'] },
+    notes: [261.6, 329.6, 392.0, 440.0, 392.0, 329.6] },
+  { id: 'veranda',   num: '02', name: 'Летняя веранда', tag: 'СРЕДИЗЕМНОМОРЬЕ', badge: '#22784e',
+    rare: { id: 'rare_granita', name: 'Сицилийский сет', desc: 'Редкий сет: Креветки + Джелато + Лимонад (350 очк.)', recipe: ['grill', 'gelato', 'lemonade'] },
+    notes: [293.7, 370.0, 440.0, 493.9, 440.0, 370.0] },
+  { id: 'bistro',    num: '03', name: 'Ночной бистро-бар', tag: 'ГРИЛЬ И БАР', badge: '#ef6c3f',
+    rare: { id: 'rare_tiramisu', name: 'Шеф-ужин бистро', desc: 'Редкий сет: Стейк + Фондан + Коктейль (350 очк.)', recipe: ['steak', 'fondant', 'mocktail'] },
+    notes: [220.0, 261.6, 329.6, 392.0, 329.6, 261.6] },
+  { id: 'sushi',     num: '04', name: 'Суши-бар «Сакура»', tag: 'ЯПОНСКАЯ КУХНЯ', badge: '#c92e3b',
+    rare: { id: 'rare_box', name: 'Сет «Токио»', desc: 'Редкий сет: Роллы + Онигири + Матча (350 очк.)', recipe: ['rolls', 'onigiri', 'matcha'] },
+    notes: [293.7, 329.6, 392.0, 440.0, 523.3, 440.0] },
+];
+
+const MODES = {
+  lunch: { name: 'Ланч', stars: 5, speed: 1.0, mult: 1.0, events: false },
+  rush:  { name: 'Час пик', stars: 5, speed: 1.12, mult: 1.2, events: true },
+  chef:  { name: 'Шеф-мастер', stars: 3, speed: 1.18, mult: 1.5, events: true },
+};
+
+const UPGRADES = [
+  { id: 'warmer',  name: 'Подогрев выдачи',   cost: 180, desc: '+25% к времени терпения каждого гостя' },
+  { id: 'barista', name: 'Двойной эспрессо',  cost: 220, desc: '+15% к начисляемым бонусам за смену' },
+  { id: 'shield',  name: 'Контроль качества', cost: 260, desc: '+1 дополнительная звезда сервиса в смене' },
+  { id: 'hint',    name: 'KDS-подсказка',     cost: 200, desc: 'Подсвечивает нужную кнопку следующего блюда' },
+  { id: 'vip',     name: 'VIP-столик',        cost: 300, desc: 'Чаще выпадают золотые заказы с двойным счётом' },
+  { id: 'autosrv', name: 'Экспресс-поднос',   cost: 340, desc: 'Автоматическая выдача, когда заказ собран идеально' },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first',     name: 'Первая смена',       desc: 'Заверши любую смену', reward: 60 },
+  { id: 'combo5',    name: 'В ритме кухни',      desc: 'Серия из 5 идеальных выдач подряд', reward: 100 },
+  { id: 'perfect',   name: 'Безупречный зал',    desc: 'Смена с 0 ошибок (минимум 6 заказов)', reward: 150 },
+  { id: 'score2k',   name: 'Мастер выдачи',      desc: 'Набери 2 000+ очков за одну смену', reward: 140 },
+  { id: 'rushwin',   name: 'Повелитель часа пик', desc: 'Заверши смену в режиме «Час пик»', reward: 120 },
+  { id: 'collector', name: 'Шеф-коллекционер',   desc: 'Открой минимум 2 редких фирменных блюда', reward: 180 },
+];
+
+const PROMOS = [
+  { need: 500,  code: 'MOSREST-CAFE10',   title: 'Скидка 10% на пасту и пиццу', tier: 'Уровень 1 • 500+ очков' },
+  { need: 1400, code: 'MOSREST-ESPRESSO', title: 'Эспрессо в подарок к заказу', tier: 'Уровень 2 • 1 400+ очков' },
+  { need: 2500, code: 'MOSREST-DOLCE',    title: 'Фирменный десерт за 1 ₽',     tier: 'Уровень 3 • 2 500+ очков' },
+  { need: 4000, code: 'MOSREST-VIP0',     title: 'Бесплатная VIP-доставка 30 дн.', tier: 'Уровень 4 • 4 000+ очков' },
+];
+
+const DEFAULT_SAVE = {
+  coins: 0, record: 0, totalScore: 0, shifts: 0, servedTotal: 0,
+  loc: 'trattoria', upgrades: {}, achievements: {}, rares: {},
+  settings: { sfx: true, bgm: false, eco: false },
+};
+function loadSave() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (raw.loc === 'darkstore') raw.loc = 'sushi';
+    if (raw.loc && !MENUS[raw.loc]) raw.loc = 'trattoria';
+    return { ...DEFAULT_SAVE, ...raw, upgrades: { ...raw.upgrades }, achievements: { ...raw.achievements }, rares: { ...raw.rares }, settings: { ...DEFAULT_SAVE.settings, ...(raw.settings || {}) } };
+  } catch { return structuredClone(DEFAULT_SAVE); }
+}
+let save = loadSave();
+function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch {} }
+
+/* ─── Звуковой движок (Web Audio API: эффекты + латунный звонок + музыка) ── */
+let audioCtx = null, bgmTimer = null, bgmStep = 0;
+function getAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur = 0.09, type = 'triangle', vol = 0.14, delay = 0) {
+  if (!save.settings.sfx) return;
+  const ctx = getAudio(); if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+const sfx = {
+  drop:  () => { tone(440, 0.05, 'sine', 0.14); tone(660, 0.06, 'triangle', 0.09, 0.025); },
+  clear: () => { tone(240, 0.07, 'sine', 0.1); tone(180, 0.08, 'sine', 0.08, 0.04); },
+  serve: (combo) => {
+    // Звон латунного звонка выдачи + аккорд комбо
+    tone(1568, 0.28, 'sine', 0.12, 0);
+    tone(2349, 0.22, 'sine', 0.06, 0);
+    const base = 520 + Math.min(combo, 8) * 32;
+    tone(base, 0.1, 'triangle', 0.12, 0.04);
+    tone(base * 1.25, 0.13, 'triangle', 0.12, 0.1);
+  },
+  err:   () => { tone(180, 0.13, 'sawtooth', 0.11, 0); tone(135, 0.18, 'sawtooth', 0.1, 0.09); },
+  buy:   () => { tone(660, 0.08, 'sine', 0.14, 0); tone(880, 0.14, 'sine', 0.14, 0.07); },
+};
+function syncBgm() {
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  if (!save.settings.bgm) return;
+  const loc = LOCATIONS.find(l => l.id === save.loc) || LOCATIONS[0];
+  bgmTimer = setInterval(() => {
+    if (!save.settings.bgm || document.hidden) return;
+    const ctx = getAudio(); if (!ctx) return;
+    const f = loc.notes[bgmStep++ % loc.notes.length];
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(f * 0.5, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.032, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.46);
+  }, 540);
+}
+
+/* ─── Кэш ретина-векторов всех 24 блюд для Canvas + живой пар ─────────── */
+const DISH_IMG_CACHE = {};
+Object.entries(SVG_DISHES).forEach(([id, svg]) => {
+  const img = new Image();
+  const full = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(full);
+  DISH_IMG_CACHE[id] = img;
+});
+
+function drawDishArt(ctx, id, x, y, r, scale = 1, t = 0) {
+  const item = ITEM_MAP[id];
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(20,12,5,0.28)';
+  ctx.beginPath(); ctx.ellipse(2, r * 0.62, r * 0.96, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+
+  const img = DISH_IMG_CACHE[id];
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, -r * 1.18, -r * 1.18, r * 2.36, r * 2.36);
+  } else {
+    ctx.fillStyle = item?.accent || '#d64927';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (item?.hot) {
+    for (let s = 0; s < 2; s++) {
+      const p = ((t * 0.85 + s * 0.5) % 1);
+      ctx.strokeStyle = `rgba(255,255,255,${(0.48 * (1 - p)).toFixed(2)})`;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      const sx = (s - 0.5) * 10 + Math.sin(t * 3 + s) * 2.5;
+      const sy = -r * 0.72 - p * 20;
+      ctx.moveTo(sx, sy + 6); ctx.quadraticCurveTo(sx + 3.5, sy + 2, sx - 1.5, sy - 4);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ─── 4 уникальные 2.5D-диорамы локаций на Canvas ──────────────────────── */
+function drawDiorama(ctx, locId, w, h, t) {
+  const cy = h * 0.56;
+
+  if (locId === 'trattoria') {
+    const wg = ctx.createLinearGradient(0, 0, 0, cy);
+    wg.addColorStop(0, '#efe3ce'); wg.addColorStop(1, '#e1cfb3');
+    ctx.fillStyle = wg; ctx.fillRect(0, 0, w, cy);
+    // Кафельная плитка «кабанчик» со смещением
+    ctx.strokeStyle = 'rgba(130,96,58,0.14)'; ctx.lineWidth = 1;
+    for (let row = 0; row * 20 < cy; row++) {
+      const y = row * 20, off = (row % 2) * 20;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let x = -off; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke(); }
+    }
+    // Дровяная кирпичная печь слева с живым огнём и искрами
+    const ox = w * 0.14, oy = cy;
+    ctx.fillStyle = '#a85334'; ctx.beginPath(); ctx.arc(ox, oy, 56, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#73341d'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(246,228,200,0.35)'; ctx.lineWidth = 1.5;
+    for (let a = 1; a <= 5; a++) {
+      const ang = Math.PI + (Math.PI / 6) * a;
+      ctx.beginPath(); ctx.moveTo(ox + Math.cos(ang) * 38, oy + Math.sin(ang) * 38);
+      ctx.lineTo(ox + Math.cos(ang) * 55, oy + Math.sin(ang) * 55); ctx.stroke();
+    }
+    ctx.fillStyle = '#2c1710'; ctx.beginPath(); ctx.arc(ox, oy, 34, Math.PI, 0); ctx.fill();
+    const fl = 0.85 + Math.sin(t * 9) * 0.15;
+    const fg = ctx.createRadialGradient(ox, oy - 6, 4, ox, oy - 8, 36 * fl);
+    fg.addColorStop(0, '#fff3b0'); fg.addColorStop(0.45, '#f57f24'); fg.addColorStop(1, 'rgba(217,65,20,0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(ox, oy - 4, 34, Math.PI, 0); ctx.fill();
+    // Мягкие искры в очаге
+    for (let e = 0; e < 3; e++) {
+      const ep = (t * 0.7 + e * 0.33) % 1;
+      ctx.fillStyle = `rgba(255,220,120,${(0.8 * (1 - ep)).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(ox - 10 + e * 10 + Math.sin(t * 5 + e) * 3, oy - 6 - ep * 22, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    // Небольшая меловая доска меню на стене
+    const mx = w * 0.45, my = cy * 0.42;
+    ctx.fillStyle = '#734b28'; ctx.beginPath(); ctx.roundRect(mx - 34, my - 18, 68, 38, 4); ctx.fill();
+    ctx.fillStyle = '#252926'; ctx.fillRect(mx - 30, my - 14, 60, 30);
+    ctx.fillStyle = 'rgba(255,248,232,0.75)'; ctx.font = '700 8px Inter, Arial, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('NEAPOL • MENU', mx, my - 3);
+    ctx.fillStyle = 'rgba(255,248,232,0.35)'; ctx.fillRect(mx - 18, my + 4, 36, 2); ctx.fillRect(mx - 12, my + 9, 24, 2);
+    // Полка с медными сковородами, оливковым маслом и горшочком базилика справа
+    ctx.fillStyle = '#6c492a'; ctx.fillRect(w * 0.68, cy * 0.34, w * 0.26, 6);
+    // Бутылка оливкового масла и базилик на полке
+    ctx.fillStyle = '#5c7d32'; ctx.fillRect(w * 0.72, cy * 0.34 - 16, 8, 16);
+    ctx.fillStyle = '#8fa844'; ctx.fillRect(w * 0.72 + 2.5, cy * 0.34 - 22, 3, 6);
+    ctx.fillStyle = '#b85c38'; ctx.fillRect(w * 0.85, cy * 0.34 - 10, 12, 10);
+    ctx.fillStyle = '#3c8c48'; ctx.beginPath(); ctx.arc(w * 0.85 + 3, cy * 0.34 - 13, 5, 0, Math.PI * 2); ctx.arc(w * 0.85 + 9, cy * 0.34 - 14, 5, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const px = w * 0.72 + i * 26, py = cy * 0.34 + 22;
+      ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, cy * 0.34 + 6); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = '#c97a40'; ctx.beginPath(); ctx.arc(px, py + 7, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f2be8a'; ctx.beginPath(); ctx.arc(px - 3, py + 4, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Латунные подвесные светильники и тёплый свет
+    for (const lx of [w * 0.34, w * 0.56]) {
+      ctx.strokeStyle = '#4d3a24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 18); ctx.stroke();
+      ctx.fillStyle = '#d49a35'; ctx.beginPath(); ctx.arc(lx, 24, 15, Math.PI, 0); ctx.fill();
+      const lg = ctx.createRadialGradient(lx, 26, 4, lx, 75, 90);
+      lg.addColorStop(0, 'rgba(255,232,165,0.38)'); lg.addColorStop(1, 'rgba(255,232,165,0)');
+      ctx.fillStyle = lg; ctx.fillRect(lx - 90, 24, 180, 140);
+    }
+  } else if (locId === 'veranda') {
+    const sg = ctx.createLinearGradient(0, 0, 0, cy);
+    sg.addColorStop(0, '#c6e5f5'); sg.addColorStop(1, '#eef6ea');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, w, cy);
+    // Лёгкие плывущие облака и мягкая линия средиземноморского горизонта
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (const [cx0, cy0, sc] of [[0.22, 0.44, 1], [0.68, 0.36, 0.85]]) {
+      const clx = ((cx0 * w + t * 5 * sc) % (w + 90)) - 45, cly = cy * cy0;
+      ctx.beginPath(); ctx.arc(clx, cly, 14 * sc, 0, Math.PI * 2); ctx.arc(clx + 14 * sc, cly - 4 * sc, 16 * sc, 0, Math.PI * 2); ctx.arc(clx + 28 * sc, cly, 12 * sc, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(130,192,208,0.28)'; ctx.fillRect(0, cy - 18, w, 18);
+    ctx.fillStyle = 'rgba(116,162,126,0.22)';
+    ctx.beginPath(); ctx.moveTo(0, cy - 14); ctx.quadraticCurveTo(w * 0.28, cy - 36, w * 0.56, cy - 16); ctx.quadraticCurveTo(w * 0.8, cy - 32, w, cy - 14); ctx.lineTo(w, cy); ctx.lineTo(0, cy); ctx.closePath(); ctx.fill();
+    // Полосатый тент сверху
+    const stripeW = 34;
+    for (let x = 0, i = 0; x < w + stripeW; x += stripeW, i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#d85c2e' : '#fffaf0';
+      ctx.fillRect(x, 0, stripeW, 24);
+      ctx.beginPath(); ctx.arc(x + stripeW / 2, 24, stripeW / 2, 0, Math.PI); ctx.fill();
+    }
+    // Тёплые лампочки-гирлянды
+    ctx.strokeStyle = '#4d5d4e'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 38); ctx.quadraticCurveTo(w * 0.5, 62, w, 38); ctx.stroke();
+    for (let i = 1; i <= 7; i++) {
+      const gx = (w / 8) * i, gy = 41 + Math.sin((i / 8) * Math.PI) * 14;
+      const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, 18);
+      glow.addColorStop(0, 'rgba(255,236,155,0.9)'); glow.addColorStop(1, 'rgba(255,236,155,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(gx, gy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5bd'; ctx.beginPath(); ctx.arc(gx, gy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    // Кадки с лимонными деревцами по краям
+    for (const bx of [w * 0.1, w * 0.9]) {
+      ctx.fillStyle = '#b9653f'; ctx.fillRect(bx - 16, cy - 22, 32, 22);
+      const sw = Math.sin(t * 1.5) * 1.5;
+      for (const [dx, dy, c] of [[-12, -30, '#3e8449'], [10, -32, '#2d6e3b'], [0, -42, '#54a15b']]) {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx + dx + sw, cy + dy, 16, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#fae052';
+      ctx.beginPath(); ctx.arc(bx - 7 + sw, cy - 34, 3.2, 0, Math.PI * 2); ctx.arc(bx + 8 + sw, cy - 28, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (locId === 'bistro') {
+    const ng = ctx.createLinearGradient(0, 0, 0, cy);
+    ng.addColorStop(0, '#14111c'); ng.addColorStop(1, '#261f33');
+    ctx.fillStyle = ng; ctx.fillRect(0, 0, w, cy);
+    // Мягкие тёплые огни боке ночного бара на дальнем плане
+    for (const [rx, ry, rr, rc] of [[0.18, 0.28, 22, 'rgba(240,125,75,0.09)'], [0.82, 0.26, 26, 'rgba(245,190,95,0.08)'], [0.34, 0.72, 18, 'rgba(175,110,220,0.09)'], [0.72, 0.74, 20, 'rgba(240,125,75,0.08)']]) {
+      ctx.fillStyle = rc; ctx.beginPath(); ctx.arc(w * rx, cy * ry + Math.sin(t * 0.9 + rx * 6) * 2.5, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    // Неоновая вывеска MOSREST
+    ctx.save();
+    ctx.font = '800 18px Inter, Arial, sans-serif'; ctx.textAlign = 'center';
+    ctx.shadowColor = '#f06d3d'; ctx.shadowBlur = 14 + Math.sin(t * 4) * 3;
+    ctx.fillStyle = '#ffd5b8'; ctx.fillText('MOSREST • BISTRO', w * 0.5, 38);
+    ctx.restore();
+    // Подсвеченная винная полка и подвешенные бокалы
+    ctx.fillStyle = '#3b2e44'; ctx.fillRect(w * 0.1, cy * 0.55, w * 0.8, 5);
+    for (let i = 0; i < 8; i++) {
+      const bx = w * 0.16 + i * ((w * 0.68) / 7);
+      ctx.fillStyle = i % 2 === 0 ? '#2b5e44' : '#732836';
+      ctx.fillRect(bx - 5, cy * 0.55 - 24, 10, 24);
+      ctx.fillRect(bx - 2, cy * 0.55 - 31, 4, 8);
+    }
+    ctx.strokeStyle = 'rgba(220,210,235,0.42)'; ctx.lineWidth = 1.4;
+    for (const gx of [w * 0.24, w * 0.30, w * 0.76, w * 0.82]) {
+      const gy = cy * 0.55 + 5;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + 11); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx, gy + 16, 5.5, Math.PI, 0); ctx.stroke();
+    }
+    // Свеча на стойке слева с живым язычком пламени
+    const cx0 = w * 0.12 + 5;
+    ctx.fillStyle = '#f5ecd9'; ctx.fillRect(cx0 - 5, cy - 16, 10, 16);
+    const cg = ctx.createRadialGradient(cx0, cy - 22, 2, cx0, cy - 22, 34);
+    cg.addColorStop(0, 'rgba(255,214,115,0.85)'); cg.addColorStop(1, 'rgba(255,150,50,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx0, cy - 22, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffdf78';
+    ctx.beginPath(); ctx.ellipse(cx0 + Math.sin(t * 8) * 0.8, cy - 21, 2.6, 5, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Суши-бар «Сакура» — японский интерьер с сёдзи, горой в дымке, фонариками и сакурой
+    const sg = ctx.createLinearGradient(0, 0, 0, cy);
+    sg.addColorStop(0, '#f5ece0'); sg.addColorStop(1, '#e8dac8');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, w, cy);
+    // Мягкий силуэт восходящего солнца и Фудзи за полупрозрачной бумагой сёдзи
+    ctx.fillStyle = 'rgba(201,46,59,0.09)'; ctx.beginPath(); ctx.arc(w * 0.52, cy * 0.54, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(130,118,128,0.11)';
+    ctx.beginPath(); ctx.moveTo(w * 0.24, cy); ctx.lineTo(w * 0.48, cy * 0.44); ctx.lineTo(w * 0.56, cy * 0.44); ctx.lineTo(w * 0.80, cy); ctx.closePath(); ctx.fill();
+    // Деревянная решётка перегородки сёдзи
+    ctx.strokeStyle = 'rgba(110,74,46,0.22)'; ctx.lineWidth = 2;
+    for (let x = 36; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cy); ctx.stroke(); }
+    for (let y = 26; y < cy; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    // Центральная тёмно-красная шторка-норэн с вывеской
+    const nw = Math.min(w * 0.44, 190);
+    for (let i = 0; i < 3; i++) {
+      const rx = w * 0.5 - nw / 2 + i * (nw / 3) + 2;
+      ctx.fillStyle = '#9c1f2b';
+      ctx.fillRect(rx, 0, nw / 3 - 4, 28);
+      ctx.fillStyle = '#d4424e';
+      ctx.fillRect(rx, 24, nw / 3 - 4, 3);
+    }
+    ctx.fillStyle = '#fff5e6'; ctx.font = '800 10.5px Inter, Arial, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('SUSHI BAR • САКУРА', w * 0.5, 17);
+    // Красные японские фонарики тётин по бокам с мягким свечением
+    for (const [lx, ph] of [[w * 0.14, 0], [w * 0.86, 1.8]]) {
+      const sway = Math.sin(t * 1.6 + ph) * 2.5;
+      ctx.strokeStyle = '#3b241c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + sway, 18); ctx.stroke();
+      const lg = ctx.createRadialGradient(lx + sway, 34, 4, lx + sway, 34, 36);
+      lg.addColorStop(0, 'rgba(255,195,120,0.65)'); lg.addColorStop(1, 'rgba(220,60,60,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx + sway, 34, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c92e3b';
+      ctx.beginPath(); ctx.ellipse(lx + sway, 34, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,12,18,0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(lx + sway - 11, 29); ctx.lineTo(lx + sway + 11, 29);
+      ctx.moveTo(lx + sway - 11, 39); ctx.lineTo(lx + sway + 11, 39); ctx.stroke();
+      ctx.fillStyle = '#241b1c';
+      ctx.fillRect(lx + sway - 6, 17, 12, 3.5); ctx.fillRect(lx + sway - 6, 48, 12, 3.5);
+    }
+    // Ветка цветущей сакуры справа и пара нежно парящих лепестков
+    ctx.strokeStyle = '#5c3b2e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(w, cy * 0.56); ctx.quadraticCurveTo(w * 0.85, cy * 0.45, w * 0.72, cy * 0.52); ctx.stroke();
+    for (const [bx, by, r] of [[w * 0.75, cy * 0.48, 6], [w * 0.81, cy * 0.44, 7], [w * 0.88, cy * 0.49, 6.5], [w * 0.94, cy * 0.43, 6]]) {
+      ctx.fillStyle = '#f5a8bc'; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffdce6'; ctx.beginPath(); ctx.arc(bx - 1.5, by - 1.5, r * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let p = 0; p < 4; p++) {
+      const pp = (t * 0.18 + p * 0.25) % 1;
+      const px = w * (0.9 - pp * 0.55) + Math.sin(t * 2 + p) * 8;
+      const py = cy * (0.35 + pp * 0.62);
+      ctx.fillStyle = 'rgba(245,168,188,0.72)';
+      ctx.beginPath(); ctx.ellipse(px, py, 3.5, 2, t + p, 0, Math.PI * 2); ctx.fill();
+    }
+    // Керамический кувшинчик сакэ и пиала на левом краю стойки
+    ctx.fillStyle = '#2d323d'; ctx.beginPath(); ctx.ellipse(w * 0.1, cy - 8, 6.5, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(w * 0.1 - 3, cy - 22, 6, 8);
+    ctx.fillStyle = '#c92e3b'; ctx.fillRect(w * 0.1 - 5.5, cy - 11, 11, 2.5);
+    ctx.fillStyle = '#f7f2e8'; ctx.fillRect(w * 0.1 + 11, cy - 7, 7, 7);
+  }
+
+  // Перспективная столешница стойки выдачи (уникальный материал под локацию)
+  const cTop = locId === 'bistro' ? '#4a332b' : (locId === 'sushi' ? '#dab98a' : (locId === 'veranda' ? '#c99c68' : '#c88c4e'));
+  const cEdge = locId === 'bistro' ? '#2c1c18' : (locId === 'sushi' ? '#9c7846' : (locId === 'veranda' ? '#926a3d' : '#8d5d2e'));
+  const cg = ctx.createLinearGradient(0, cy, 0, h * 0.88);
+  cg.addColorStop(0, cTop); cg.addColorStop(1, cEdge);
+  ctx.fillStyle = cg; ctx.fillRect(0, cy, w, h - cy);
+  ctx.fillStyle = cEdge; ctx.fillRect(0, h * 0.88, w, h * 0.12);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(0, cy, w, 3);
+  // Текстура древесины / шлифованной стали
+  ctx.strokeStyle = 'rgba(0,0,0,0.07)'; ctx.lineWidth = 1;
+  for (let y = cy + 12; y < h * 0.86; y += 14) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+}
+
+const particles = [], popups = [], departing = [];
+let bellAnim = 0;
+
+function spawnBurst(x, y, color, count = 18) {
+  const palette = [color, '#f4c653', '#fffdf8', '#2c8259'];
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+    const sp = 70 + Math.random() * 150;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 55, life: 0.72, max: 0.72, color: palette[i % palette.length], r: 3 + Math.random() * 3.2 });
+  }
+}
+function addPopup(x, y, text, color = '#256f4d') {
+  popups.push({ x, y, text, color, life: 1.0, max: 1.0 });
+}
+
+function fitCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, save.settings.eco ? 1 : 2);
+  const w = Math.max(200, Math.round(rect.width * dpr));
+  const h = Math.max(120, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawServingBoard(ctx, cx, cy, bw, bh, isReady, isSushi) {
+  ctx.save();
+  // Тень под доской
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.roundRect(cx - bw / 2 + 4, cy - bh / 2 + 8, bw, bh, 16); ctx.fill();
+  if (isReady) {
+    ctx.strokeStyle = '#2fa36a'; ctx.lineWidth = 4;
+    ctx.shadowColor = '#2fa36a'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2 - 4, cy - bh / 2 - 4, bw + 8, bh + 8, 18); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  if (isSushi) {
+    // Японский лакированный поднос гэта для суши и роллов
+    ctx.fillStyle = '#18161a';
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2 + 4, bw, bh, 10); ctx.fill();
+    ctx.fillStyle = '#29242b'; ctx.strokeStyle = '#b82935'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh - 4, 10); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2 + 7, cy - bh / 2 + 6, bw - 14, bh - 16, 6); ctx.stroke();
+    // Палочки для суши на левом краю подноса
+    ctx.strokeStyle = '#d9b073'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - bw / 2 - 14, cy - 12); ctx.lineTo(cx - bw / 2 - 6, cy + 16);
+    ctx.moveTo(cx - bw / 2 - 8, cy - 12); ctx.lineTo(cx - bw / 2 - 1, cy + 16); ctx.stroke();
+  } else {
+    // Дубовая сервировочная доска с ручкой
+    ctx.fillStyle = '#5c3c24';
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2 + 4, bw, bh, 15); ctx.fill();
+    ctx.fillStyle = '#8b5e38';
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh - 4, 14); ctx.fill();
+    ctx.strokeStyle = '#6c4627'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2 + 7, cy - bh / 2 + 6, bw - 14, bh - 16, 10); ctx.stroke();
+    // Ручка доски слева
+    ctx.fillStyle = '#7a502f';
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2 - 22, cy - 10, 24, 18, 6); ctx.fill();
+    ctx.fillStyle = '#3b2514'; ctx.beginPath(); ctx.arc(cx - bw / 2 - 12, cy - 1, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawServiceBell(ctx, x, y, anim) {
+  ctx.save();
+  const press = Math.sin(anim * Math.PI) * 3;
+  // Основание звонка
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x, y + 7, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2b241d';
+  ctx.beginPath(); ctx.ellipse(x, y + 4, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // Латунный купол
+  const bg = ctx.createRadialGradient(x - 6, y - 10, 2, x, y - 4, 20);
+  bg.addColorStop(0, '#fff2b8'); bg.addColorStop(0.5, '#dba031'); bg.addColorStop(1, '#8c5c12');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(x, y + 3, 17, Math.PI, 0); ctx.fill();
+  // Кнопка сверху
+  ctx.fillStyle = '#b57b1c';
+  ctx.fillRect(x - 4, y - 18 + press, 8, 5);
+  // Волны звона
+  if (anim > 0.02) {
+    ctx.strokeStyle = `rgba(244,198,83,${(anim * 0.9).toFixed(2)})`; ctx.lineWidth = 2;
+    const rad = 20 + (1 - anim) * 26;
+    ctx.beginPath(); ctx.arc(x, y - 6, rad, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ─── Узнаваемый персонаж официанта на стартовом экране ───────────────── */
+function drawWaiterCharacter(ctx, x, y, t, locId) {
+  ctx.save();
+  const bob = Math.sin(t * 2.1) * 2.5;
+  ctx.translate(x, y + bob);
+  const vestCol = locId === 'veranda' ? '#245c40' : (locId === 'sushi' ? '#212b42' : '#242228');
+  const tieCol = locId === 'veranda' ? '#d95d26' : (locId === 'bistro' ? '#dca026' : (locId === 'sushi' ? '#c92e3b' : '#d64927'));
+
+  // Корпус — белая рубашка и строгая жилетка официанта (или кимоно-китель в суши-баре)
+  ctx.fillStyle = '#faf7f0';
+  ctx.beginPath(); ctx.roundRect(-36, -54, 72, 62, [22, 22, 6, 6]); ctx.fill();
+  ctx.fillStyle = vestCol;
+  ctx.beginPath(); ctx.roundRect(-34, -48, 68, 56, [18, 18, 4, 4]); ctx.fill();
+  // Белый V-вырез рубашки и воротник
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(-15, -52); ctx.lineTo(15, -52); ctx.lineTo(0, -18); ctx.closePath(); ctx.fill();
+  // Фирменная бабочка (или алый воротник хаппи в Суши-баре)
+  ctx.fillStyle = tieCol;
+  if (locId === 'sushi') {
+    ctx.strokeStyle = tieCol; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-14, -50); ctx.lineTo(2, -16); ctx.moveTo(14, -50); ctx.lineTo(-2, -16); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(-10, -50); ctx.lineTo(-10, -40); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(10, -50); ctx.lineTo(10, -40); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -45, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  // Пуговицы жилетки
+  ctx.fillStyle = '#e6c98a';
+  ctx.beginPath(); ctx.arc(0, -16, 2.2, 0, Math.PI * 2); ctx.arc(0, -5, 2.2, 0, Math.PI * 2); ctx.fill();
+
+  // Левая рука со сложенной белой салфеткой-ручником
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-32, -38); ctx.quadraticCurveTo(-48, -16, -24, -10); ctx.stroke();
+  ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#d4cbb8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(-42, -16, 18, 24, 3); ctx.fill(); ctx.stroke();
+
+  // Правая рука, поднятая с серебряным подносом и клошем!
+  const trayBob = Math.sin(t * 2.1 - 0.6) * 2.2;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(32, -38); ctx.quadraticCurveTo(54, -46, 56, -68 + trayBob); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(56, -71 + trayBob, 6.5, 0, Math.PI * 2); ctx.fill();
+  // Поднос и блестящий металлический клош
+  ctx.fillStyle = '#9aa3ad';
+  ctx.beginPath(); ctx.roundRect(24, -78 + trayBob, 66, 6, 3); ctx.fill();
+  const cg = ctx.createRadialGradient(48, -98 + trayBob, 3, 56, -86 + trayBob, 28);
+  cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.45, '#d5dde6'); cg.addColorStop(1, '#788491');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.arc(57, -78 + trayBob, 25, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#e5ae3a';
+  ctx.beginPath(); ctx.arc(57, -105 + trayBob, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  // Шея и дружелюбная голова официанта
+  ctx.fillStyle = '#e2ae84'; ctx.fillRect(-7, -64, 14, 14);
+  ctx.fillStyle = '#f5c79e';
+  ctx.beginPath(); ctx.arc(0, -82, 23, 0, Math.PI * 2); ctx.fill();
+  // Уши и румянец
+  ctx.beginPath(); ctx.arc(-22, -81, 4.5, 0, Math.PI * 2); ctx.arc(22, -81, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(218,95,75,0.22)';
+  ctx.beginPath(); ctx.arc(-11, -76, 4.2, 0, Math.PI * 2); ctx.arc(11, -76, 4.2, 0, Math.PI * 2); ctx.fill();
+  // Причёска и традиционная повязка хатимаки (в Суши-баре)
+  ctx.fillStyle = locId === 'sushi' ? '#1c181a' : '#3b291e';
+  ctx.beginPath(); ctx.arc(0, -88, 23, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.beginPath(); ctx.arc(-12, -97, 8, 0, Math.PI * 2); ctx.arc(6, -100, 9, 0, Math.PI * 2); ctx.fill();
+  if (locId === 'sushi') {
+    ctx.fillStyle = '#faf7f0'; ctx.beginPath(); ctx.roundRect(-23, -95, 46, 7.5, 3.5); ctx.fill();
+    ctx.fillStyle = '#c92e3b'; ctx.beginPath(); ctx.arc(0, -91.2, 2.8, 0, Math.PI * 2); ctx.fill();
+  }
+  // Глаза (с естественным морганием) и улыбка
+  const blink = (t % 4.1) > 3.96;
+  ctx.fillStyle = '#1f1814';
+  if (blink) {
+    ctx.fillRect(-11, -83, 6, 1.8); ctx.fillRect(5, -83, 6, 1.8);
+  } else {
+    ctx.beginPath(); ctx.arc(-8, -82, 2.7, 0, Math.PI * 2); ctx.arc(8, -82, 2.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-7.2, -83, 0.9, 0, Math.PI * 2); ctx.arc(8.8, -83, 0.9, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = '#6c3424'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -76, 7, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.restore();
+}
+
+function renderHero(t) {
+  const c = document.getElementById('hero-canvas');
+  if (!c || c.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(c);
+  drawDiorama(ctx, save.loc, w, h, t);
+  const wide = w >= 660;
+  const wx = wide ? w * 0.72 : w * 0.46;
+  const wy = wide ? h * 0.56 : h * 0.50;
+  // Узнаваемая фигура официанта за стойкой на панорамной сцене
+  drawWaiterCharacter(ctx, wx, wy, t, save.loc);
+  const cx = wide ? w * 0.73 : w * 0.48, cy = wide ? h * 0.77 : h * 0.56;
+  const bw = Math.min(wide ? w * 0.36 : w * 0.68, 250);
+  drawServingBoard(ctx, cx, cy, bw, 52, false, save.loc === 'sushi');
+  drawServiceBell(ctx, Math.min(w - 28, cx + bw / 2 + 28), cy + 5, 0);
+  // Показываем на доске первые 3 фирменных блюда именно выбранной локации!
+  const preview = getLocItems().slice(0, 3);
+  const sp = Math.min(64, (bw - 44) / 2.2);
+  preview.forEach((it, i) => {
+    drawDishArt(ctx, it.id, cx + (i - 1) * sp, cy - 11 + Math.sin(t * 2.3 + i * 1.1) * 3.2, 23, 1, t);
+  });
+}
+
+function renderGameStage(t, dt) {
+  const c = document.getElementById('game-canvas');
+  if (!c || c.offsetParent === null) return;
+  const { ctx, w, h } = fitCanvas(c);
+  drawDiorama(ctx, save.loc, w, h, t);
+  if (bellAnim > 0) bellAnim = Math.max(0, bellAnim - dt * 2.8);
+
+  const cx = w * 0.48, cy = h * 0.72;
+  const bw = Math.min(w * 0.66, 350), bh = 62;
+  drawServingBoard(ctx, cx, cy, bw, bh, isTrayExactMatch(), save.loc === 'sushi');
+  drawServiceBell(ctx, Math.min(w - 34, cx + bw / 2 + 38), cy + 6, bellAnim);
+
+  const count = state.tray.length;
+  const spacing = Math.min(68, (bw - 58) / Math.max(1, count));
+  state.tray.forEach((entry, i) => {
+    entry.age = Math.min(1, entry.age + dt * 5.4);
+    const ease = 1 + Math.sin(entry.age * Math.PI) * 0.22 * (1 - entry.age);
+    const ix = cx + (i - (count - 1) / 2) * spacing;
+    const iy = cy - 14 - (1 - entry.age) * 42;
+    drawDishArt(ctx, entry.id, ix, iy, 25, ease, t);
+  });
+
+  for (let i = departing.length - 1; i >= 0; i--) {
+    const d = departing[i]; d.t += dt * 2.5;
+    if (d.t >= 1) { departing.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = 1 - d.t;
+    const dx = cx + d.t * (w * 0.45), dy = cy - 18 - d.t * 48;
+    d.items.forEach((id, k) => drawDishArt(ctx, id, dx + (k - 1) * 36, dy, 20, 1 - d.t * 0.25, t));
+    ctx.restore();
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 280 * dt;
+    ctx.globalAlpha = p.life / p.max; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const pop = popups[i]; pop.life -= dt;
+    if (pop.life <= 0) { popups.splice(i, 1); continue; }
+    pop.y -= 36 * dt;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (pop.life / pop.max) * 1.4);
+    ctx.font = '900 18px Inter, Arial, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(pop.text, pop.x + 1, pop.y + 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y - 1);
+    ctx.restore();
+  }
+}
+
+/* ─── Игровое состояние, тикеты KDS и обучение ────────────────────────── */
+const $ = id => document.getElementById(id);
+let nextTicketId = 1;
+const state = {
+  screen: 'home', mode: 'lunch', running: false, paused: false, tutorial: false, tutStep: 0,
+  timeLeft: 60, score: 0, combo: 0, bestCombo: 0, served: 0, errors: 0, maxStars: 5, stars: 5,
+  tickets: [], selectedId: null, tray: [], spawnCd: 0, event: null, eventCd: 15, rareSpawned: false, shiftRares: [],
+};
+let autoPausedByModal = false;
+
+function formatStarsLabel(n) {
+  const mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} звезда`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} звезды`;
+  return `${n} звёзд`;
+}
+
+function copyPromoCode(code, onDone) {
+  const finish = () => { if (onDone) onDone(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(finish).catch(() => fallbackCopy(code, finish));
+  } else {
+    fallbackCopy(code, finish);
+  }
+}
+function fallbackCopy(text, cb) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch {}
+  if (cb) cb();
+}
+
+let TUT_STEPS = [];
+function buildTutSteps() {
+  const m = getLocItems();
+  TUT_STEPS = [
+    { title: 'Шаг 1: Простой заказ', desc: `Нажми «${m[0].name}» (1) и «${m[4].name}» (5), затем жми «Выдать заказ» (Пробел) или кликни по звонку.`, recipe: [m[0].id, m[4].id], label: 'Стол 1' },
+    { title: 'Шаг 2: Сборка комбо', desc: `Собери «${m[1].name}» (2), «${m[2].name}» (3) и «${m[5].name}» (6). Порядок блюд на доске не важен!`, recipe: [m[1].id, m[2].id, m[5].id], label: 'Доставка #42' },
+    { title: 'Шаг 3: Если ошибся — Сброс', desc: `Положи на доску любое блюдо, нажми «Сброс» (⌫), а потом собери «${m[3].name}» (4) и «${m[4].name}» (5).`, recipe: [m[3].id, m[4].id], label: 'Стол 7', needClear: true, cleared: false },
+    { title: 'Шаг 4: Срочный VIP-заказ', desc: `Золотые чеки дают двойные очки! Быстро собери «${m[0].name}» (1), «${m[1].name}» (2) и «${m[3].name}» (4).`, recipe: [m[0].id, m[1].id, m[3].id], label: 'VIP-гость', vip: true },
+  ];
+}
+
+function getSelectedTicket() {
+  return state.tickets.find(t => t.id === state.selectedId) || state.tickets[0] || null;
+}
+function isTrayExactMatch() {
+  const tk = getSelectedTicket();
+  if (!tk || state.tray.length !== tk.recipe.length) return false;
+  return [...tk.recipe].sort().join(',') === state.tray.map(x => x.id).sort().join(',');
+}
+function getNextNeededItem() {
+  const tk = getSelectedTicket(); if (!tk) return null;
+  const have = [...state.tray.map(x => x.id)];
+  for (const id of tk.recipe) {
+    const idx = have.indexOf(id);
+    if (idx >= 0) have.splice(idx, 1); else return id;
+  }
+  return null;
+}
+
+function spawnTicket() {
+  if (state.tickets.length >= 3) return;
+  const loc = LOCATIONS.find(l => l.id === save.loc) || LOCATIONS[0];
+  const m = MODES[state.mode];
+  const elapsed = 60 - state.timeLeft;
+  const phase = elapsed < 20 ? 1 : (elapsed < 40 ? 2 : 3);
+  const isRare = !state.rareSpawned && elapsed > 18 && Math.random() < 0.24;
+  const vipChance = (save.upgrades.vip ? 0.28 : 0.14) + (state.event?.id === 'vip' ? 0.45 : 0);
+  const isVip = !isRare && Math.random() < vipChance;
+
+  let recipe, label, basePts = 140;
+  if (isRare) {
+    state.rareSpawned = true;
+    recipe = [...loc.rare.recipe]; label = `★ ${loc.rare.name}`; basePts = 350;
+  } else {
+    const locItems = getLocItems();
+    const len = phase === 1 ? 2 : (phase === 2 ? (Math.random() < 0.65 ? 3 : 2) : (Math.random() < 0.45 ? 4 : 3));
+    const pool = state.event?.id === 'sweet'
+      ? [locItems[3].id, locItems[4].id, locItems[3].id, locItems[4].id, locItems[0].id]
+      : locItems.map(x => x.id);
+    recipe = Array.from({ length: len }, () => pool[Math.floor(Math.random() * pool.length)]);
+    label = isVip ? `VIP • Стол ${1 + Math.floor(Math.random() * 15)}` : (Math.random() < 0.45 ? `Курьер #${10 + Math.floor(Math.random() * 89)}` : `Стол ${1 + Math.floor(Math.random() * 15)}`);
+    basePts = (isVip ? 240 : 110) + len * 35;
+  }
+  const basePatience = (phase === 1 ? 18 : phase === 2 ? 15.5 : 13.5) / m.speed;
+  const maxTime = basePatience * (save.upgrades.warmer ? 1.25 : 1.0);
+  const tk = { id: nextTicketId++, label, recipe, time: maxTime, maxTime, vip: isVip, rare: isRare ? loc.rare.id : null, basePts };
+  state.tickets.push(tk);
+  if (!state.selectedId) state.selectedId = tk.id;
+  renderKds();
+}
+
+function addIngredient(id) {
+  if (!state.running || state.paused) return;
+  if (state.tray.length >= 5) { setFeedback('На доске уже 5 позиций — выдай или сбрось!', 'err'); sfx.err(); return; }
+  state.tray.push({ id, age: 0 });
+  sfx.drop(); renderKds(); updateTrayUi();
+  if (!state.tutorial && save.upgrades.autosrv && isTrayExactMatch()) serveOrder();
+}
+function clearTray() {
+  if (!state.running || state.paused || !state.tray.length) return;
+  state.tray = []; sfx.clear();
+  if (state.tutorial && TUT_STEPS[state.tutStep]?.needClear) {
+    TUT_STEPS[state.tutStep].cleared = true;
+    const m = getLocItems();
+    setFeedback(`Отлично! Теперь собери «${m[3].name}» (4) и «${m[4].name}» (5).`, 'ok');
+  } else setFeedback('Доска очищена.', '');
+  renderKds(); updateTrayUi();
+}
+
+function serveOrder() {
+  if (!state.running || state.paused) return;
+  const tk = getSelectedTicket(); if (!tk) return;
+  const rect = $('game-canvas').getBoundingClientRect();
+  if (state.tutorial && TUT_STEPS[state.tutStep]?.needClear && !TUT_STEPS[state.tutStep].cleared) {
+    setFeedback('Сначала попробуй кнопку «Сброс» (⌫), чтобы очистить доску!', 'err'); sfx.err(); return;
+  }
+  if (!isTrayExactMatch()) {
+    registerError('Состав на доске не совпадает с выбранным чеком!');
+    state.tray = []; renderKds(); updateTrayUi(); return;
+  }
+
+  bellAnim = 1.0;
+  departing.push({ items: state.tray.map(x => x.id), t: 0 });
+  state.tray = [];
+  state.tickets = state.tickets.filter(x => x.id !== tk.id);
+  state.selectedId = state.tickets[0]?.id || null;
+
+  if (state.tutorial) {
+    sfx.serve(state.tutStep + 1);
+    spawnBurst(rect.width * 0.48, rect.height * 0.62, '#256f4d', 18);
+    addPopup(rect.width * 0.48, rect.height * 0.42, 'ИДЕАЛЬНО!', '#256f4d');
+    state.tutStep++;
+    if (state.tutStep >= TUT_STEPS.length) {
+      state.running = false;
+      setFeedback('Обучение пройдено! Возвращаемся в меню.', 'ok');
+      setTimeout(() => showScreen('home'), 900);
+    } else loadTutStep();
+    return;
+  }
+
+  state.served++; state.combo++;
+  if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+  const comboMult = Math.min(2.5, 1 + Math.floor(state.combo / 3) * 0.25);
+  const speedBonus = tk.time / tk.maxTime > 0.55 ? 1.25 : 1.0;
+  const evMult = state.event?.id === 'double' ? 1.5 : 1.0;
+  const pts = Math.round(tk.basePts * comboMult * speedBonus * evMult * MODES[state.mode].mult);
+  state.score += pts;
+
+  if (tk.rare && !save.rares[tk.rare]) {
+    const rareName = tk.label.replace('★ ', '');
+    save.rares[tk.rare] = true; persist();
+    state.shiftRares.push(rareName);
+    setFeedback(`★ Открыто редкое блюдо: ${rareName}! +${pts}`, 'ok');
+  } else {
+    setFeedback(`Выдано: ${tk.label} • +${pts} очков${speedBonus > 1 ? ' (быстро!)' : ''}`, 'ok');
+  }
+
+  sfx.serve(state.combo);
+  spawnBurst(rect.width * 0.48, rect.height * 0.62, tk.vip || tk.rare ? '#dca026' : '#256f4d', 20);
+  addPopup(rect.width * 0.48, rect.height * 0.4, `+${pts}${state.combo >= 3 ? ` • ×${comboMult.toFixed(2)}` : ''}`, tk.vip ? '#c47d0e' : '#256f4d');
+  if (state.tickets.length === 0) spawnTicket();
+  updateHud(); renderKds(); updateTrayUi();
+}
+
+function registerError(msg) {
+  sfx.err(); setFeedback(msg, 'err');
+  if (state.tutorial) return;
+  state.errors++; state.combo = 0; state.stars = Math.max(0, state.stars - 1);
+  const rect = $('game-canvas').getBoundingClientRect();
+  addPopup(rect.width * 0.48, rect.height * 0.42, 'ОШИБКА −1 ★', '#c9352b');
+  updateHud();
+  if (state.stars <= 0) endShift(true);
+}
+
+function endShift(failed = false) {
+  state.running = false; state.paused = false; autoPausedByModal = false;
+  const prevTotalScore = save.totalScore;
+  const earnedBase = Math.round(state.score / 12) + state.served * 6;
+  const earned = Math.round(earnedBase * (save.upgrades.barista ? 1.15 : 1.0));
+  const isNewRec = state.score > save.record;
+  if (isNewRec) save.record = state.score;
+  save.coins += earned; save.totalScore += state.score;
+  save.shifts++; save.servedTotal += state.served;
+
+  const newlyUnlockedAchs = [];
+  let achBonus = 0;
+  const unlock = (id) => {
+    if (save.achievements[id]) return;
+    const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return;
+    save.achievements[id] = true; save.coins += a.reward;
+    achBonus += a.reward;
+    newlyUnlockedAchs.push(a);
+  };
+  unlock('first');
+  if (state.bestCombo >= 5) unlock('combo5');
+  if (state.errors === 0 && state.served >= 6) unlock('perfect');
+  if (state.score >= 2000) unlock('score2k');
+  if (!failed && state.mode === 'rush') unlock('rushwin');
+  if (Object.keys(save.rares).length >= 2) unlock('collector');
+  persist();
+
+  const totalAttempts = state.served + state.errors;
+  const acc = totalAttempts ? Math.round((state.served / totalAttempts) * 100) : 0;
+  const grade = failed ? 'C' : (state.score >= 2400 && acc >= 90 ? 'S' : state.score >= 1600 ? 'A' : state.score >= 900 ? 'B' : 'C');
+  $('res-title').textContent = failed ? 'Смена прервана.' : 'Отличная смена!';
+  $('res-sub').textContent = failed ? 'Закончились звёзды сервиса — прокачай кухню и попробуй снова.' : `Локация «${(LOCATIONS.find(l => l.id === save.loc) || LOCATIONS[0]).name}», режим «${MODES[state.mode].name}».`;
+  $('res-grade').textContent = grade;
+  $('res-score').textContent = state.score;
+  $('res-newrec').hidden = !isNewRec;
+  $('res-coins').textContent = `+${earned + achBonus} бонусов`;
+  $('res-promo-hint').textContent = achBonus > 0
+    ? `За смену: +${earned} · за достижения: +${achBonus}. Трать в «Моей кухне».`
+    : 'Трать бонусы на прокачку кухни или открывай промокоды.';
+  $('res-served').textContent = state.served;
+  $('res-acc').textContent = `${acc}%`;
+  $('res-err').textContent = state.errors;
+  $('res-combo').textContent = state.bestCombo;
+
+  // Блок достижений и редких блюд на финальном экране
+  const unlocksCard = $('res-unlocks-card');
+  const unlocksList = $('res-unlocks-list');
+  const totalAch = Object.keys(save.achievements).length;
+  unlocksCard.hidden = false;
+  if (newlyUnlockedAchs.length || state.shiftRares.length) {
+    $('res-unlocks-title').textContent = `Новые достижения и находки (${totalAch}/${ACHIEVEMENTS.length})`;
+    const pills = [
+      ...newlyUnlockedAchs.map(a => `<span class="unlock-pill">★ ${a.name} (+${a.reward} бон.)</span>`),
+      ...state.shiftRares.map(name => `<span class="unlock-pill rare">📖 Редкий рецепт: ${name}</span>`),
+    ];
+    unlocksList.innerHTML = pills.join('');
+  } else {
+    const nextAch = ACHIEVEMENTS.find(a => !save.achievements[a.id]);
+    $('res-unlocks-title').textContent = `Достижения карьеры: ${totalAch} / ${ACHIEVEMENTS.length}`;
+    unlocksList.innerHTML = nextAch
+      ? `<span class="chip-pill">Следующая цель: ${nextAch.name} — ${nextAch.desc} (+${nextAch.reward} бон.)</span>`
+      : '<span class="unlock-pill">🏆 Все достижения программы лояльности открыты!</span>';
+  }
+
+  // Блок приза (промокода) и прикладного CTA
+  const newlyUnlockedPromos = PROMOS.filter(p => prevTotalScore < p.need && save.totalScore >= p.need);
+  const allUnlockedPromos = PROMOS.filter(p => save.totalScore >= p.need);
+  const nextPromo = PROMOS.find(p => save.totalScore < p.need);
+  const prizeCard = $('res-prize-card');
+  const prizeActions = $('res-prize-actions');
+  const prizeToast = $('res-cta-toast');
+  prizeToast.hidden = true;
+
+  const activePromo = newlyUnlockedPromos.length
+    ? newlyUnlockedPromos[newlyUnlockedPromos.length - 1]
+    : (allUnlockedPromos.length ? allUnlockedPromos[allUnlockedPromos.length - 1] : null);
+
+  if (newlyUnlockedPromos.length) {
+    prizeCard.classList.add('unlocked');
+    $('res-prize-badge').textContent = '🎉 Открыт новый приз!';
+    $('res-prize-progress').textContent = `${allUnlockedPromos.length} / ${PROMOS.length} открыто`;
+    $('res-prize-title').textContent = activePromo.title;
+    $('res-prize-bar').style.width = '100%';
+    $('res-prize-desc').textContent = nextPromo
+      ? `Промокод уже доступен! До следующего уровня («${nextPromo.title}») осталось ${nextPromo.need - save.totalScore} очк.`
+      : 'Поздравляем! Ты собрал все 4 уровня промокодов MosRest Express.';
+  } else if (nextPromo) {
+    prizeCard.classList.toggle('unlocked', !!activePromo);
+    const pct = Math.min(100, Math.round((save.totalScore / nextPromo.need) * 100));
+    $('res-prize-badge').textContent = activePromo ? 'Твой активный приз' : 'Следующий приз лояльности';
+    $('res-prize-progress').textContent = `${save.totalScore} / ${nextPromo.need} очк.`;
+    $('res-prize-title').textContent = activePromo ? activePromo.title : nextPromo.title;
+    $('res-prize-bar').style.width = `${pct}%`;
+    $('res-prize-desc').textContent = `До промокода «${nextPromo.title}» осталось ${nextPromo.need - save.totalScore} суммарных очков.`;
+  } else {
+    prizeCard.classList.add('unlocked');
+    $('res-prize-badge').textContent = 'VIP-уровень достигнут';
+    $('res-prize-progress').textContent = `${PROMOS.length} / ${PROMOS.length} открыто`;
+    $('res-prize-title').textContent = activePromo.title;
+    $('res-prize-bar').style.width = '100%';
+    $('res-prize-desc').textContent = 'Все 4 промокода открыты — используй код ниже или посмотри всю коллекцию в «Витрине наград».';
+  }
+
+  if (activePromo) {
+    prizeActions.hidden = false;
+    $('res-prize-code').textContent = activePromo.code;
+    $('res-copy-promo').onclick = () => {
+      copyPromoCode(activePromo.code, () => {
+        sfx.buy();
+        prizeToast.textContent = `Промокод ${activePromo.code} скопирован в буфер обмена!`;
+        prizeToast.hidden = false;
+      });
+    };
+    $('res-apply-cta').onclick = () => {
+      copyPromoCode(activePromo.code, () => {
+        sfx.buy();
+        prizeToast.textContent = `Промокод ${activePromo.code} скопирован. В боевом приложении MosRest этот CTA переводит в корзину с автоприменением скидки (учебный прототип).`;
+        prizeToast.hidden = false;
+      });
+    };
+  } else {
+    prizeActions.hidden = true;
+  }
+
+  syncTopBar(); showScreen('results');
+}
+
+function setFeedback(txt, cls) {
+  const el = $('feedback'); el.textContent = txt;
+  el.className = 'feedback' + (cls ? ' ' + cls : '');
+}
+function updateHud() {
+  $('hud-score').textContent = state.score;
+  const sec = Math.max(0, Math.ceil(state.timeLeft));
+  $('hud-time').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const cm = Math.min(2.5, 1 + Math.floor(state.combo / 3) * 0.25);
+  $('hud-combo').textContent = `×${cm.toFixed(2).replace(/\.00$/, '.0')}`;
+  $('hud-stars').innerHTML = Array.from({ length: state.maxStars }, (_, i) => `<span class="star${i >= state.stars ? ' lost' : ''}">★</span>`).join('');
+  const elapsed = 60 - state.timeLeft;
+  const ph = elapsed < 20 ? 1 : (elapsed < 40 ? 2 : 3);
+  $('phase-lbl').textContent = ph === 1 ? 'Этап 1 • Разогрев' : (ph === 2 ? 'Этап 2 • Поток заказов' : 'Этап 3 • Финальный спурт');
+  $('pace-lbl').textContent = `Темп ${ph}/3`;
+  $('phase-bar').style.width = `${Math.min(100, (elapsed / 60) * 100)}%`;
+}
+
+function renderKds() {
+  const strip = $('kds-strip'); strip.innerHTML = '';
+  const sel = getSelectedTicket();
+  state.tickets.forEach(tk => {
+    const isSel = sel && sel.id === tk.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ticket${isSel ? ' selected' : ''}${tk.vip || tk.rare ? ' vip' : ''}`;
+    btn.onclick = () => { state.selectedId = tk.id; renderKds(); updateTrayUi(); };
+
+    const remainPool = isSel ? state.tray.map(x => x.id) : [];
+    const chips = tk.recipe.map(id => {
+      const it = ITEM_MAP[id];
+      const idx = remainPool.indexOf(id);
+      let matched = false;
+      if (idx >= 0) { remainPool.splice(idx, 1); matched = true; }
+      return `<span class="t-chip${matched ? ' matched' : ''}">${SVG_DISHES[id]}${it.name}${matched ? ' ✓' : ''}</span>`;
+    }).join('');
+    const pct = Math.max(0, Math.min(100, (tk.time / tk.maxTime) * 100));
+    const cls = pct < 25 ? 'crit' : (pct < 50 ? 'warn' : '');
+    btn.innerHTML = `<div class="ticket-top"><span>${tk.label}</span><span class="ticket-badge">${tk.basePts} очк.</span></div><div class="ticket-items">${chips}</div><div class="t-bar"><div data-tbar="${tk.id}" class="${cls}" style="width:${pct}%"></div></div>`;
+    strip.appendChild(btn);
+  });
+}
+
+function updateKdsBars() {
+  for (const tk of state.tickets) {
+    const bar = document.querySelector(`[data-tbar="${tk.id}"]`);
+    if (!bar) continue;
+    const pct = Math.max(0, Math.min(100, (tk.time / tk.maxTime) * 100));
+    bar.style.width = `${pct}%`;
+    bar.className = pct < 25 ? 'crit' : (pct < 50 ? 'warn' : '');
+  }
+}
+
+function updateTrayUi() {
+  const ready = isTrayExactMatch();
+  const srv = $('btn-serve');
+  srv.classList.toggle('ready', ready);
+  srv.textContent = ready ? '🔔 ГОТОВО — Выдать заказ (Пробел) ✓' : '🔔 Выдать заказ (Пробел) ↗';
+  $('stage-note').textContent = state.tray.length
+    ? (ready ? 'ЗАКАЗ СОБРАН ИДЕАЛЬНО — ЖМИ «ВЫДАТЬ» ИЛИ ЗВОНОК!' : `НА ДОСКЕ: ${state.tray.map(x => ITEM_MAP[x.id].name).join(' + ')}`)
+    : 'ДОСКА ПУСТА • ВЫБЕРИ ПОЗИЦИИ НИЖЕ';
+  const needId = (state.tutorial || save.upgrades.hint) ? getNextNeededItem() : null;
+  document.querySelectorAll('.ing-btn').forEach(b => {
+    b.classList.toggle('guide-hl', !!needId && b.dataset.id === needId && !ready);
+  });
+}
+
+function syncModeSpec() {
+  const modeVal = document.querySelector('input[name="mode"]:checked')?.value || 'lunch';
+  const stars = MODES[modeVal].stars + (save.upgrades.shield ? 1 : 0);
+  $('spec-stars').textContent = formatStarsLabel(stars);
+}
+
+function syncLocGrid() {
+  document.querySelectorAll('#loc-grid .loc-btn').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.loc === save.loc));
+  });
+}
+
+function syncTopBar() {
+  $('top-coins').textContent = save.coins;
+  $('top-record').textContent = save.record;
+  const lvl = 1 + Object.keys(save.upgrades).length;
+  const loc = LOCATIONS.find(l => l.id === save.loc) || LOCATIONS[0];
+  $('home-kicker').textContent = `Кухня ур. ${lvl}`;
+  $('hero-loc-name').textContent = loc.name;
+  $('art-theme').textContent = loc.tag;
+  const unlockedPromos = PROMOS.filter(p => save.totalScore >= p.need).length;
+  $('rewards-badge').textContent = `${unlockedPromos}/${PROMOS.length}`;
+  $('sound-lbl').textContent = save.settings.sfx ? '🔊' : '🔇';
+  const nextPromo = PROMOS.find(p => save.totalScore < p.need);
+  if (nextPromo) {
+    const pct = Math.min(100, Math.round((save.totalScore / nextPromo.need) * 100));
+    $('loyalty-title').textContent = nextPromo.title;
+    $('loyalty-pct').textContent = `${save.totalScore} / ${nextPromo.need}`;
+    $('loyalty-bar').style.width = `${pct}%`;
+    $('loyalty-sub').textContent = `Осталось ${nextPromo.need - save.totalScore} очк. до промокода в «Наградах».`;
+  } else {
+    $('loyalty-title').textContent = 'Все промокоды открыты!';
+    $('loyalty-pct').textContent = '4 / 4';
+    $('loyalty-bar').style.width = '100%';
+    $('loyalty-sub').textContent = 'Открой раздел «Награды», чтобы скопировать все 4 промокода.';
+  }
+  document.documentElement.dataset.loc = save.loc;
+  syncModeSpec();
+  syncLocGrid();
+}
+function showScreen(name) {
+  state.screen = name;
+  ['home', 'game', 'results', 'shop'].forEach(s => { $('scr-' + s).hidden = (s !== name); });
+  $('nav-home').classList.toggle('active', name === 'home');
+  $('btn-shop').classList.toggle('active', name === 'shop');
+  if (name === 'shop') renderShop();
+}
+
+function renderShop() {
+  const lvl = 1 + Object.keys(save.upgrades).length;
+  $('shop-level-title').textContent = `Моя кухня • Уровень ${lvl} / ${UPGRADES.length + 1}`;
+  $('shop-coins').textContent = `${save.coins} бонусов`;
+  $('shop-career').textContent = `Смен: ${save.shifts} • Выдано: ${save.servedTotal} • Очков всего: ${save.totalScore}`;
+  $('shop-grid').innerHTML = UPGRADES.map(u => {
+    const owned = !!save.upgrades[u.id], can = !owned && save.coins >= u.cost;
+    return `<div class="card"><h4>${u.name}</h4><p>${u.desc}</p><button class="${owned ? 'btn-secondary' : 'btn-primary'}" style="width:100%" data-buy="${u.id}" ${owned || !can ? 'disabled' : ''}>${owned ? 'Установлено ✓' : `Купить за ${u.cost} бонусов`}</button></div>`;
+  }).join('');
+  $('shop-grid').querySelectorAll('[data-buy]').forEach(btn => {
+    btn.onclick = () => {
+      const u = UPGRADES.find(x => x.id === btn.dataset.buy);
+      if (!u || save.upgrades[u.id] || save.coins < u.cost) return;
+      save.coins -= u.cost; save.upgrades[u.id] = true; persist(); sfx.buy();
+      syncTopBar(); renderShop();
+    };
+  });
+  const got = Object.keys(save.achievements).length;
+  $('ach-count').textContent = `${got}/${ACHIEVEMENTS.length}`;
+  $('ach-grid').innerHTML = ACHIEVEMENTS.map(a => {
+    const ok = !!save.achievements[a.id];
+    return `<div class="card" style="${ok ? 'border-color:var(--ok)' : 'opacity:.72'}"><h4>${ok ? '★ ' : '○ '}${a.name}</h4><p>${a.desc} • <b>+${a.reward} бонусов</b></p></div>`;
+  }).join('');
+}
+
+function renderRewards() {
+  const toast = $('rewards-toast');
+  toast.hidden = true;
+  $('promo-list').innerHTML = PROMOS.map(p => {
+    const ok = save.totalScore >= p.need;
+    return `<div class="card" style="${ok ? 'border-color:var(--ok)' : 'opacity:.75'}"><div style="font:700 10px var(--mono);color:var(--muted)">${p.tier}</div><h4>${p.title}</h4>${ok ? `<div class="promo-actions"><span class="promo-code">${p.code}</span><button type="button" class="btn-secondary btn-sm" data-copy="${p.code}">📋 Скопировать</button><button type="button" class="btn-primary btn-sm" data-apply="${p.code}">Применить к заказу ↗</button></div>` : `<small style="color:var(--muted)">Набери ещё ${p.need - save.totalScore} суммарных очков</small>`}</div>`;
+  }).join('');
+  $('promo-list').querySelectorAll('[data-copy]').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.dataset.copy;
+      copyPromoCode(code, () => {
+        sfx.buy();
+        toast.textContent = `Промокод ${code} скопирован в буфер обмена!`;
+        toast.hidden = false;
+      });
+    };
+  });
+  $('promo-list').querySelectorAll('[data-apply]').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.dataset.apply;
+      copyPromoCode(code, () => {
+        sfx.buy();
+        toast.textContent = `Промокод ${code} скопирован. В коммерческой версии кнопка открывает корзину MosRest с применённой скидкой (учебный прототип).`;
+        toast.hidden = false;
+      });
+    };
+  });
+  $('col-count').textContent = `${Object.keys(save.rares).length}/${LOCATIONS.length}`;
+  $('col-list').innerHTML = LOCATIONS.map(l => {
+    const ok = !!save.rares[l.rare.id];
+    return `<div class="card" style="${ok ? 'border-color:var(--gold)' : 'opacity:.7'}"><h4>${ok ? '★ ' : '○ '}${ok ? l.rare.name : 'Секретный рецепт'}</h4><p>${l.name}: ${ok ? l.rare.desc : 'Появляется случайно во время смены в этой локации.'}</p></div>`;
+  }).join('');
+}
+
+function renderStationButtons() {
+  const locItems = getLocItems();
+  $('controls-grid').innerHTML = locItems.map(it => `<button type="button" class="ing-btn" data-id="${it.id}" style="--item-accent:${it.accent}"><span class="ing-svg">${SVG_DISHES[it.id]}</span><b>${it.name}</b><kbd>${it.key}</kbd></button>`).join('');
+  $('controls-grid').querySelectorAll('.ing-btn').forEach(btn => { btn.onclick = () => addIngredient(btn.dataset.id); });
+}
+
+function startShift() {
+  renderStationButtons();
+  state.mode = document.querySelector('input[name="mode"]:checked')?.value || 'lunch';
+  const m = MODES[state.mode], loc = LOCATIONS.find(l => l.id === save.loc) || LOCATIONS[0];
+  state.tutorial = false; state.running = true; state.paused = false;
+  state.timeLeft = 60; state.score = 0; state.combo = 0; state.bestCombo = 0;
+  state.served = 0; state.errors = 0; state.rareSpawned = false; state.shiftRares = [];
+  state.maxStars = m.stars + (save.upgrades.shield ? 1 : 0); state.stars = state.maxStars;
+  state.tickets = []; state.tray = []; state.selectedId = null;
+  state.spawnCd = 0.6; state.event = null; state.eventCd = 16;
+  $('tut-box').hidden = true; $('hud-stats').hidden = false; $('phase-row').hidden = false; $('event-banner').hidden = true;
+  $('hud-mode-lbl').textContent = m.name.toUpperCase();
+  $('hud-loc-title').textContent = loc.name;
+  showScreen('game');
+  spawnTicket(); spawnTicket();
+  updateHud(); renderKds(); updateTrayUi();
+  setFeedback('Смена началась! Собирай блюда по активному чеку и жми «Выдать заказ».', '');
+}
+
+function loadTutStep() {
+  const st = TUT_STEPS[state.tutStep]; st.cleared = false;
+  state.tickets = [{ id: nextTicketId++, label: st.label, recipe: [...st.recipe], time: 99, maxTime: 99, vip: !!st.vip, basePts: 150 }];
+  state.selectedId = state.tickets[0].id; state.tray = [];
+  $('tut-step-lbl').textContent = `ОБУЧЕНИЕ • ШАГ ${state.tutStep + 1} / ${TUT_STEPS.length}`;
+  $('tut-title').textContent = st.title; $('tut-desc').textContent = st.desc;
+  renderKds(); updateTrayUi();
+}
+function startTutorial() {
+  renderStationButtons();
+  buildTutSteps();
+  state.tutorial = true; state.tutStep = 0; state.running = true; state.paused = false;
+  $('tut-box').hidden = false; $('hud-stats').hidden = true; $('phase-row').hidden = true; $('event-banner').hidden = true;
+  $('hud-mode-lbl').textContent = 'ОБУЧЕНИЕ'; $('hud-loc-title').textContent = 'Инструктаж смены';
+  showScreen('game'); loadTutStep();
+}
+
+const EVENTS = [
+  { id: 'double', title: 'Счастливый час', desc: 'Все выданные заказы дают ×1.5 очков!', dur: 11 },
+  { id: 'vip',    title: 'Наплыв VIP-гостей', desc: 'Чаще приходят золотые чеки!', dur: 11 },
+  { id: 'sweet',  title: 'Сладкий брейк', desc: 'Волна заказов на десерты и напитки!', dur: 11 },
+];
+
+let lastTs = 0, lastRender = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.08, (ts - lastTs) / 1000); lastTs = ts;
+
+  if (state.running && !state.paused && !state.tutorial) {
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) { state.timeLeft = 0; updateHud(); endShift(false); return; }
+    if (MODES[state.mode].events) {
+      if (state.event) {
+        state.event.left -= dt; $('event-sec').textContent = `${Math.ceil(state.event.left)} с`;
+        if (state.event.left <= 0) { state.event = null; $('event-banner').hidden = true; }
+      } else {
+        state.eventCd -= dt;
+        if (state.eventCd <= 0) {
+          const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+          state.event = { ...ev, left: ev.dur }; state.eventCd = 19;
+          $('event-title').textContent = ev.title; $('event-desc').textContent = ev.desc; $('event-banner').hidden = false;
+        }
+      }
+    }
+    state.spawnCd -= dt;
+    if (state.spawnCd <= 0 && state.tickets.length < 3) {
+      spawnTicket();
+      const elapsed = 60 - state.timeLeft;
+      state.spawnCd = Math.max(2.6, (5.2 - elapsed * 0.04) / MODES[state.mode].speed);
+    }
+    let expired = false;
+    for (let i = state.tickets.length - 1; i >= 0; i--) {
+      const tk = state.tickets[i]; tk.time -= dt;
+      if (tk.time <= 0) {
+        state.tickets.splice(i, 1);
+        if (state.selectedId === tk.id) state.selectedId = state.tickets[0]?.id || null;
+        registerError(`Гость не дождался заказа (${tk.label})!`);
+        expired = true;
+      }
+    }
+    if (expired && state.tickets.length === 0 && state.running) spawnTicket();
+    updateHud();
+    if (expired) renderKds(); else updateKdsBars();
+  }
+
+  const minStep = save.settings.eco ? 33 : 14;
+  if (!lastRender) lastRender = ts;
+  if (ts - lastRender >= minStep) {
+    const renderDt = Math.min(0.08, (ts - lastRender) / 1000);
+    lastRender = ts; const tSec = ts / 1000;
+    if (state.screen === 'home') renderHero(tSec);
+    if (state.screen === 'game') renderGameStage(tSec, renderDt || dt);
+  }
+}
+
+function initUi() {
+  const locIcons = { trattoria: 'pizza', veranda: 'grill', bistro: 'steak', sushi: 'rolls' };
+  $('loc-grid').innerHTML = LOCATIONS.map(l => `<button type="button" class="loc-btn" data-loc="${l.id}" aria-pressed="${l.id === save.loc}"><span class="loc-check" aria-hidden="true">✓</span><span class="loc-icon">${SVG_DISHES[locIcons[l.id]]}</span><b>${l.name}</b><small>${l.tag}</small></button>`).join('');
+  $('loc-grid').querySelectorAll('.loc-btn').forEach(btn => {
+    btn.onclick = () => {
+      save.loc = btn.dataset.loc; persist();
+      $('loc-grid').querySelectorAll('.loc-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.loc === save.loc));
+      syncTopBar(); syncBgm(); renderStationButtons();
+    };
+  });
+
+  renderStationButtons();
+
+  // Клик по правому краю стойки (латунному звонку) тоже выдаёт заказ!
+  $('game-canvas').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if ((e.clientX - r.left) / r.width > 0.72 && state.tray.length > 0) serveOrder();
+  });
+
+  document.querySelectorAll('input[name="mode"]').forEach(r => {
+    r.onchange = syncModeSpec;
+  });
+
+  function openModalWithAutoPause(dlg) {
+    if (state.running && !state.paused) {
+      state.paused = true;
+      autoPausedByModal = true;
+    }
+    dlg.showModal();
+  }
+  function resumeIfAutoPaused() {
+    if (autoPausedByModal) {
+      autoPausedByModal = false;
+      if (state.running) state.paused = false;
+    }
+  }
+  $('dlg-rewards').addEventListener('close', resumeIfAutoPaused);
+  $('dlg-settings').addEventListener('close', resumeIfAutoPaused);
+  $('dlg-pause').addEventListener('close', () => { if (state.running) state.paused = false; });
+
+  $('splash-enter').onclick = () => { $('splash').hidden = true; getAudio(); syncBgm(); };
+  $('splash-tut').onclick = () => { $('splash').hidden = true; getAudio(); syncBgm(); startTutorial(); };
+  $('brand-home').onclick = (e) => { e.preventDefault(); state.running = false; state.paused = false; autoPausedByModal = false; showScreen('home'); };
+  $('nav-home').onclick = () => { state.running = false; state.paused = false; autoPausedByModal = false; showScreen('home'); };
+  $('btn-start').onclick = startShift;
+  $('btn-tut').onclick = startTutorial;
+  $('btn-shop').onclick = () => { state.running = false; state.paused = false; autoPausedByModal = false; showScreen('shop'); };
+  $('shop-back').onclick = () => showScreen('home');
+  $('btn-rewards').onclick = () => { renderRewards(); openModalWithAutoPause($('dlg-rewards')); };
+  $('res-rewards').onclick = () => { renderRewards(); openModalWithAutoPause($('dlg-rewards')); };
+  $('rew-x').onclick = () => $('dlg-rewards').close();
+  $('btn-serve').onclick = serveOrder;
+  $('btn-clear').onclick = clearTray;
+  $('res-again').onclick = startShift;
+  $('res-shop').onclick = () => showScreen('shop');
+  $('res-home').onclick = () => showScreen('home');
+
+  $('btn-pause').onclick = () => { if (!state.running) return; state.paused = true; $('dlg-pause').showModal(); };
+  $('pause-resume').onclick = $('pause-x').onclick = () => { state.paused = false; $('dlg-pause').close(); };
+  $('pause-restart').onclick = () => { $('dlg-pause').close(); state.tutorial ? startTutorial() : startShift(); };
+  $('pause-quit').onclick = () => { state.running = false; state.paused = false; autoPausedByModal = false; $('dlg-pause').close(); showScreen('home'); };
+
+  $('btn-sound').onclick = () => { save.settings.sfx = !save.settings.sfx; persist(); syncTopBar(); };
+  $('btn-settings').onclick = () => {
+    $('set-sfx').checked = save.settings.sfx; $('set-bgm').checked = save.settings.bgm; $('set-eco').checked = save.settings.eco;
+    openModalWithAutoPause($('dlg-settings'));
+  };
+  const closeSet = () => {
+    save.settings.sfx = $('set-sfx').checked; save.settings.bgm = $('set-bgm').checked; save.settings.eco = $('set-eco').checked;
+    persist(); syncTopBar(); syncBgm(); $('dlg-settings').close();
+  };
+  $('set-ok').onclick = $('set-x').onclick = closeSet;
+  $('set-reset').onclick = () => {
+    if (!confirm('Сбросить весь прогресс, бонусы и достижения?')) return;
+    state.running = false; state.paused = false; autoPausedByModal = false;
+    save = structuredClone(DEFAULT_SAVE); persist(); renderStationButtons(); syncTopBar(); syncBgm(); $('dlg-settings').close(); showScreen('home');
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (state.screen !== 'game' || !state.running) return;
+    if ($('dlg-rewards').open || $('dlg-settings').open) return;
+    if (e.key === 'Escape') { e.preventDefault(); state.paused ? $('pause-resume').click() : $('btn-pause').click(); return; }
+    if (state.paused) return;
+    if (e.key >= '1' && e.key <= '6') { e.preventDefault(); const it = getLocItems()[Number(e.key) - 1]; if (it) addIngredient(it.id); }
+    else if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); serveOrder(); }
+    else if (e.key === 'Backspace' || e.key.toLowerCase() === 'x') { e.preventDefault(); clearTray(); }
+    else if (e.key === 'Tab' && state.tickets.length > 1) {
+      e.preventDefault();
+      const idx = state.tickets.findIndex(t => t.id === state.selectedId);
+      state.selectedId = state.tickets[(idx + 1) % state.tickets.length].id;
+      renderKds(); updateTrayUi();
+    }
+  });
+
+  syncTopBar();
+  requestAnimationFrame(loop);
+}
+initUi();
+})();
+</script>
+</body>
+</html>
